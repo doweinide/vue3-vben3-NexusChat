@@ -66,7 +66,7 @@ const formSchema = computed((): VbenFormSchema[] => {
       componentProps: {
         placeholder: $t('authentication.usernameTip'),
       },
-      defaultValue: 'vben21',
+      defaultValue: 'vben',
 
       dependencies: {
         trigger(values, form) {
