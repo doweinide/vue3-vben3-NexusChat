@@ -58,3 +58,24 @@ export type SchemaWithType<T extends z.ZodTypeAny> = T & {
   toType(): z.infer<T>;
   readonly Type: z.infer<T>;
 };
+
+/**
+ * 创建分页查询参数 Schema
+ */
+export const createPaginationSchema = () => {
+  return z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(10),
+  });
+};
+
+/**
+ * 创建通用响应 Schema
+ */
+export const createResponseSchema = <T extends z.ZodTypeAny>(dataSchema: T) => {
+  return z.object({
+    code: z.number().int().default(0),
+    message: z.string().default('success'),
+    data: dataSchema,
+  });
+};

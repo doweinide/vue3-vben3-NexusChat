@@ -373,7 +373,7 @@ class TypeScriptGenerator {
       });
 
       if (usedTypes.size > 0) {
-        const typesList = [...usedTypes].sort().join(', ');
+        const typesList = [...usedTypes].toSorted().join(', ');
         content.push(`import type { ${typesList} } from './types';`);
       }
     }
@@ -736,7 +736,7 @@ class TypeScriptGenerator {
       const paramName = param.name;
       // 将 {paramName} 替换为 ${params.paramName}
       processedPath = processedPath.replaceAll(
-        new RegExp(`\\{${paramName}\\}`, 'g'),
+        new RegExp(String.raw`\{${paramName}\}`, 'g'),
         `\${params.${paramName}}`,
       );
     });

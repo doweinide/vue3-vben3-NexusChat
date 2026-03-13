@@ -3,9 +3,7 @@ import {
   createSchema,
   z,
 } from '@/schemas/base/base.schema';
-import { extendZodWithOpenApi } from '@asteasolutions/zod-to-openapi';
 
-extendZodWithOpenApi(z);
 export const UploadCategorySchema = z
   .enum(['image', 'video', 'audio', 'document'])
   .describe('文件类别');
