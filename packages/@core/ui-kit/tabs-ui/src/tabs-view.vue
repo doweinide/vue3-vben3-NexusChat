@@ -45,6 +45,10 @@ function onWheel(e: WheelEvent) {
 }
 
 useTabsDrag(props, emit);
+
+defineExpose({
+  scrollbarRef,
+});
 </script>
 
 <template>

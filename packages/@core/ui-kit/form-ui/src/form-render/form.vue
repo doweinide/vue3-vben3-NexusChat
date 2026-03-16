@@ -166,6 +166,10 @@ const computedSchema = computed(
     });
   },
 );
+
+defineExpose({
+  wrapperRef,
+});
 </script>
 
 <template>

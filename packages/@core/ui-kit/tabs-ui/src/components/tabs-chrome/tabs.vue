@@ -69,6 +69,11 @@ function onMouseDown(e: MouseEvent, tab: TabConfig) {
     emit('close', tab.key);
   }
 }
+
+defineExpose({
+  contentRef,
+  tabRef,
+});
 </script>
 
 <template>

@@ -132,6 +132,10 @@ const style = computed((): CSSProperties => {
   };
 });
 
+defineExpose({
+  asideRef,
+});
+
 const extraStyle = computed((): CSSProperties => {
   const { extraWidth, show, width, zIndex } = props;
 

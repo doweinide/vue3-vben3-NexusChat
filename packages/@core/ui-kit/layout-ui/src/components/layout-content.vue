@@ -52,6 +52,10 @@ const style = computed((): CSSProperties => {
     paddingTop: `${paddingTop}px`,
   };
 });
+
+defineExpose({
+  contentElement,
+});
 </script>
 
 <template>

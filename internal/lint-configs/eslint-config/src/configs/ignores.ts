@@ -43,6 +43,7 @@ export async function ignores(): Promise<Linter.Config[]> {
         '**/auto-import?(s).d.ts',
         '**/components.d.ts',
         '**/vite.config.mts.*',
+        '**/openapi.json',
         '**/*.sh',
         '**/*.ttf',
         '**/*.woff',

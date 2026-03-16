@@ -1,6 +1,8 @@
+import type { UserConfigExport } from 'vite';
+
 import { defineConfig } from '@vben/vite-config';
 
-export default defineConfig(async () => {
+const config = defineConfig(async () => {
   return {
     application: {},
     vite: {
@@ -14,7 +16,7 @@ export default defineConfig(async () => {
               return path.replace(/^\/api/, '');
             },
             // mock代理目标地址
-            target: 'http://localhost:3333',
+            target: 'http://localhost:4100',
             ws: true,
           },
         },
@@ -22,3 +24,5 @@ export default defineConfig(async () => {
     },
   };
 });
+
+export default config as unknown as UserConfigExport;

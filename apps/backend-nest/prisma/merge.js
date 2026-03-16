@@ -72,7 +72,7 @@ function checkDirectory(dirPath) {
 function getPrismaFiles(dirPath) {
   try {
     const files = fs.readdirSync(dirPath);
-    return files.filter((file) => file.endsWith('.prismaFeg')).sort();
+    return files.filter((file) => file.endsWith('.prismaFeg')).toSorted();
   } catch (error) {
     log(`读取目录失败: ${error.message}`, 'error');
     return [];
@@ -190,71 +190,61 @@ function mergeContents(parsedContents) {
     others: [],
   };
 
-  // 合并所有解析的内容
-  parsedContents.forEach((content) => {
+  for (const content of parsedContents) {
     merged.generators.push(...content.generators);
     merged.datasources.push(...content.datasources);
     merged.models.push(...content.models);
     merged.enums.push(...content.enums);
     merged.others.push(...content.others);
-  });
+  }
 
-  // 构建最终内容
-  const result = [];
-
-  // 添加文件头注释
-  result.push(
+  const header = [
     '/**',
     ' * Prisma 数据库模式定义文件',
     ' * ',
     ' * 此文件由 merge.js 脚本自动生成，请勿手动编辑',
     ' * 如需修改，请编辑 prisma/schemas 目录下的对应文件',
     ' * ',
-  );
-  result.push(
     ` * 生成时间: ${new Date().toLocaleString()}`,
     ' * ',
     ' * 更多信息请参考: https://pris.ly/d/prisma-schema',
     ' */',
     '',
-  );
+  ];
 
-  // 添加 generators
-  if (merged.generators.length > 0) {
-    merged.generators.forEach((generator) => {
-      result.push(generator, '');
-    });
-  }
+  const generatorLines =
+    merged.generators.length > 0
+      ? merged.generators.flatMap((generator) => [generator, ''])
+      : [];
 
-  // 添加 datasources
-  if (merged.datasources.length > 0) {
-    merged.datasources.forEach((datasource) => {
-      result.push(datasource, '');
-    });
-  }
+  const datasourceLines =
+    merged.datasources.length > 0
+      ? merged.datasources.flatMap((datasource) => [datasource, ''])
+      : [];
 
-  // 添加 enums
-  if (merged.enums.length > 0) {
-    merged.enums.forEach((enumDef) => {
-      result.push(enumDef, '');
-    });
-  }
+  const enumLines =
+    merged.enums.length > 0
+      ? merged.enums.flatMap((enumDef) => [enumDef, ''])
+      : [];
 
-  // 添加 models
-  if (merged.models.length > 0) {
-    merged.models.forEach((model) => {
-      result.push(model, '');
-    });
-  }
+  const modelLines =
+    merged.models.length > 0
+      ? merged.models.flatMap((model) => [model, ''])
+      : [];
 
-  // 添加其他内容
-  if (merged.others.length > 0) {
-    merged.others.forEach((other) => {
-      if (other.trim()) {
-        result.push(other);
-      }
-    });
-  }
+  const otherLines =
+    merged.others.length > 0
+      ? merged.others.filter((other) => other.trim())
+      : [];
+
+  const result = [
+    ...header,
+    ...generatorLines,
+    ...datasourceLines,
+    ...enumLines,
+    ...modelLines,
+    ...otherLines,
+  ];
 
   return `${result.join('\n').trim()}\n`;
 }

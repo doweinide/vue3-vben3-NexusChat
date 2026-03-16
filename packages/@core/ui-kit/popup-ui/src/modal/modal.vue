@@ -216,6 +216,11 @@ const getForceMount = computed(() => {
   return !unref(destroyOnClose) && unref(firstOpened);
 });
 
+defineExpose({
+  wrapperRef,
+  footerRef,
+});
+
 const handleOpened = () => {
   requestAnimationFrame(() => {
     props.modalApi?.onOpened();
