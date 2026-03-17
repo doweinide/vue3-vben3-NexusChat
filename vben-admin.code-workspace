@@ -9,6 +9,10 @@
       "path": "apps/backend-nest",
     },
     {
+      "name": "h5-vue3",
+      "path": "apps/h5-vue3",
+    },
+    {
       "name": "@vben/web-antd",
       "path": "apps/web-antd",
     },
