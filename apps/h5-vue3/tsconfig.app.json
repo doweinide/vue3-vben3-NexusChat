@@ -5,6 +5,7 @@
     // Specified here to keep it out of the root directory.
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
 
+    "lib": ["ES2021", "DOM", "DOM.Iterable"],
     // Path mapping for cleaner imports.
     "baseUrl": ".",
     "paths": {

@@ -124,7 +124,7 @@ if ((route.query?.action as string) === 'create') {
 <template>
   <div class="relative flex h-full flex-col bg-[#f9fafb]">
     <header
-      class="flex h-12 items-center justify-between border-b border-gray-100 bg-white px-4 shadow-sm"
+      class="flex h-12 items-center justify-between border-b border-gray-100 bg-[#ffffff] px-4 shadow-sm"
     >
       <div class="flex items-center gap-3">
         <VbenIcon
@@ -132,7 +132,7 @@ if ((route.query?.action as string) === 'create') {
           class="cursor-pointer text-[20px] text-[#4b5563]"
           @click="back"
         />
-        <h1 class="text-[18px] font-bold text-[#1f2937]">我的笔记</h1>
+        <h1 class="text-[18px] font-[700] text-[#1f2937]">我的笔记</h1>
       </div>
       <div class="flex items-center gap-3">
         <div class="flex rounded-[10px] bg-gray-100 p-0.5">
@@ -140,7 +140,7 @@ if ((route.query?.action as string) === 'create') {
             class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
             :class="
               viewType === 'tree'
-                ? 'bg-white text-[#1890ff] shadow-sm'
+                ? 'bg-[#ffffff] text-[#1890ff] shadow-sm'
                 : 'text-[#9ca3af]'
             "
             @click="toggleView('tree')"
@@ -151,7 +151,7 @@ if ((route.query?.action as string) === 'create') {
             class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
             :class="
               viewType === 'list'
-                ? 'bg-white text-[#1890ff] shadow-sm'
+                ? 'bg-[#ffffff] text-[#1890ff] shadow-sm'
                 : 'text-[#9ca3af]'
             "
             @click="toggleView('list')"
@@ -171,7 +171,7 @@ if ((route.query?.action as string) === 'create') {
     <main class="flex-1 overflow-y-auto p-4 pb-24">
       <div
         v-if="viewType === 'tree'"
-        class="rounded-[16px] border border-gray-100 bg-white p-4 shadow-sm"
+        class="rounded-[16px] border border-gray-100 bg-[#ffffff] p-4 shadow-sm"
       >
         <KnowledgeTree :nodes="tree" mode="select" @select="onTreeSelect" />
       </div>
@@ -179,11 +179,11 @@ if ((route.query?.action as string) === 'create') {
         <div class="mb-2">
           <el-input
             placeholder="搜索笔记标题..."
-            class="custom-el-input !bg-white"
+            class="custom-el-input !bg-[#ffffff]"
             clearable
           >
             <template #prefix>
-              <VbenIcon icon="mdi:magnify" class="text-[16px] text-gray-400" />
+              <VbenIcon icon="mdi:magnify" class="text-[16px] text-[#9ca3af]" />
             </template>
           </el-input>
         </div>
@@ -191,7 +191,7 @@ if ((route.query?.action as string) === 'create') {
           v-for="n in notes"
           :key="n.id"
           :note="n"
-          class="rounded-[16px] border border-gray-100 bg-white shadow-sm transition-transform active:scale-[0.99]"
+          class="rounded-[16px] border border-gray-100 bg-[#ffffff] shadow-sm transition-transform active:scale-[0.99]"
           @open="openEdit(n.id)"
         />
       </div>
@@ -205,12 +205,12 @@ if ((route.query?.action as string) === 'create') {
       class="custom-drawer"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
       >
         <div
           class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[18px] font-bold text-[#1f2937]">
+          <h3 class="text-[18px] font-[700] text-[#1f2937]">
             {{ editTitle ? '编辑笔记' : '新建笔记' }}
           </h3>
           <VbenIcon
@@ -220,7 +220,7 @@ if ((route.query?.action as string) === 'create') {
           />
         </div>
         <div
-          class="flex flex-1 flex-col space-y-4 overflow-y-auto bg-white p-4"
+          class="flex flex-1 flex-col space-y-4 overflow-y-auto bg-[#ffffff] p-4"
         >
           <div class="rounded-[12px] bg-gray-50 p-1">
             <el-input

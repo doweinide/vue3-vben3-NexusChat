@@ -23,11 +23,11 @@ function open(): void {
 
 <template>
   <div
-    class="rounded-xl border border-gray-100 bg-white p-4 transition active:scale-[0.98]"
+    class="rounded-xl border border-gray-100 bg-[#ffffff] p-4 transition active:scale-[0.98]"
     @click="open"
   >
     <div class="mb-2 flex items-start justify-between">
-      <h3 class="line-clamp-1 text-[12px] text-[#111827]">
+      <h3 class="line-clamp-1 text-[15px] font-[700] text-[#111827]">
         {{ props.note.title }}
       </h3>
       <span
@@ -35,7 +35,7 @@ function open(): void {
         >{{ props.note.date }}</span
       >
     </div>
-    <p class="mb-3 line-clamp-2 text-[12px] text-[#6b7280]">
+    <p class="mb-3 line-clamp-2 text-[13px] text-[#6b7280]">
       {{ props.note.content }}
     </p>
     <div class="flex items-center justify-between border-t border-gray-50 pt-2">

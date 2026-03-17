@@ -59,13 +59,13 @@ function closeTree(): void {
   <div class="relative flex h-full flex-col bg-[#f9fafb]">
     <header class="flex items-center justify-between px-6 pb-4 pt-8">
       <div>
-        <h1 class="text-[20px] font-bold tracking-tight text-[#111827]">
+        <h1 class="text-[20px] font-[700] tracking-tight text-[#111827]">
           智库 AI
         </h1>
         <p class="mt-1 text-[13px] text-[#6b7280]">构建你的第二大脑</p>
       </div>
       <div
-        class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#6b7280] shadow-sm"
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-[#ffffff] text-[#6b7280] shadow-sm"
       >
         <VbenIcon icon="mdi:bell-outline" class="text-[18px]" />
       </div>
@@ -83,7 +83,7 @@ function closeTree(): void {
 
       <div class="mb-6 grid grid-cols-2 gap-4">
         <div
-          class="flex cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-transform active:scale-95"
+          class="flex cursor-pointer justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm transition-transform active:scale-95"
           @click="startReview"
         >
           <div
@@ -92,14 +92,14 @@ function closeTree(): void {
             <VbenIcon icon="mdi:history" class="text-[20px]" />
           </div>
           <div>
-            <div class="text-[24px] font-bold leading-none text-[#1f2937]">
+            <div class="text-[24px] font-[700] leading-none text-[#1f2937]">
               {{ stats.pendingReview }}
             </div>
             <div class="mt-1 text-[13px] text-[#6b7280]">待复习</div>
           </div>
         </div>
         <div
-          class="flex flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm"
+          class="flex justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm"
         >
           <div
             class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-purple-50 text-[#8b5cf6]"
@@ -107,7 +107,7 @@ function closeTree(): void {
             <VbenIcon icon="mdi:brain" class="text-[20px]" />
           </div>
           <div>
-            <div class="text-[24px] font-bold leading-none text-[#1f2937]">
+            <div class="text-[24px] font-[700] leading-none text-[#1f2937]">
               {{ stats.masteryRate }}%
             </div>
             <div class="mt-1 text-[13px] text-[#6b7280]">掌握率</div>
@@ -117,28 +117,28 @@ function closeTree(): void {
 
       <div class="mb-8">
         <div
-          class="relative cursor-pointer overflow-hidden rounded-[24px] bg-gradient-to-r from-[#10b981] to-[#059669] p-5 text-white shadow-lg transition-transform active:scale-[0.98]"
+          class="relative cursor-pointer overflow-hidden rounded-[24px] bg-gradient-to-r from-[#10b981] to-[#059669] p-5 text-[#ffffff] shadow-lg transition-transform active:scale-[0.98]"
           @click="continueLastQuiz"
         >
           <div class="flex items-center justify-between">
             <div>
               <div class="mb-2 flex items-center gap-2">
                 <span
-                  class="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] backdrop-blur-sm"
+                  class="rounded-full bg-[#ffffff]/20 px-2.5 py-0.5 text-[11px] backdrop-blur-sm"
                   >最近练习</span
                 >
-                <span class="text-[12px] text-emerald-100"
+                <span class="text-[12px] text-[#d1fae5]"
                   >上次练习到 {{ lastPractice.time }}</span
                 >
               </div>
-              <h3 class="text-[18px] font-bold">{{ lastPractice.title }}</h3>
-              <p class="mt-1 text-[13px] text-emerald-100 opacity-90">
+              <h3 class="text-[18px] font-[700]">{{ lastPractice.title }}</h3>
+              <p class="mt-1 text-[13px] text-[#d1fae5] opacity-90">
                 已完成 {{ lastPractice.progress }} • 正确率
                 {{ lastPractice.accuracy }}%
               </p>
             </div>
             <div
-              class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#059669] shadow-md"
+              class="flex h-12 w-12 items-center justify-center rounded-full bg-[#ffffff] text-[#059669] shadow-md"
             >
               <VbenIcon icon="mdi:play" class="ml-0.5 text-[24px]" />
             </div>
@@ -148,7 +148,7 @@ function closeTree(): void {
 
       <div class="mb-8">
         <div class="mb-4 flex items-center justify-between px-1">
-          <h3 class="text-[16px] font-bold text-[#1f2937]">知识体系</h3>
+          <h3 class="text-[16px] font-[700] text-[#1f2937]">知识体系</h3>
           <span
             class="flex cursor-pointer items-center text-[13px] text-[#6b7280]"
             @click="goto('/knowledge')"
@@ -157,7 +157,7 @@ function closeTree(): void {
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div
-            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-colors active:bg-gray-50"
+            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm transition-colors active:bg-gray-50"
             @click="openTree"
           >
             <div
@@ -166,12 +166,12 @@ function closeTree(): void {
               <VbenIcon icon="mdi:source-branch" class="text-[20px]" />
             </div>
             <div>
-              <div class="text-[14px] font-bold text-[#1f2937]">知识树</div>
+              <div class="text-[14px] font-[700] text-[#1f2937]">知识树</div>
               <div class="text-[12px] text-[#9ca3af]">结构化学习</div>
             </div>
           </div>
           <div
-            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-colors active:bg-gray-50"
+            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm transition-colors active:bg-gray-50"
             @click="startRandomQuiz"
           >
             <div
@@ -180,7 +180,7 @@ function closeTree(): void {
               <VbenIcon icon="mdi:shuffle-variant" class="text-[20px]" />
             </div>
             <div>
-              <div class="text-[14px] font-bold text-[#1f2937]">随机练习</div>
+              <div class="text-[14px] font-[700] text-[#1f2937]">随机练习</div>
               <div class="text-[12px] text-[#9ca3af]">碎片化巩固</div>
             </div>
           </div>
@@ -189,7 +189,7 @@ function closeTree(): void {
 
       <div class="pb-4">
         <div
-          class="flex cursor-pointer items-center justify-between rounded-[20px] bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
+          class="flex cursor-pointer items-center justify-between rounded-[20px] bg-[#ffffff] p-4 shadow-sm transition-colors active:bg-gray-50"
           @click="
             goto({ path: '/knowledge', query: { action: 'addQ' } } as any)
           "
@@ -200,7 +200,7 @@ function closeTree(): void {
             >
               <VbenIcon icon="mdi:pencil-outline" class="text-[18px]" />
             </div>
-            <span class="text-[14px] font-medium text-[#374151]"
+            <span class="text-[14px] font-[500] text-[#374151]"
               >手动录入题目</span
             >
           </div>

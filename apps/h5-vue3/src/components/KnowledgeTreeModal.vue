@@ -78,11 +78,13 @@ watchEffect(() => {
     :with-header="false"
     class="custom-drawer"
   >
-    <div class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white">
+    <div
+      class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
+    >
       <div
         class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
       >
-        <h3 class="text-[16px] font-bold text-[#111827]">{{ props.title }}</h3>
+        <h3 class="text-[16px] font-[700] text-[#111827]">{{ props.title }}</h3>
         <span class="cursor-pointer text-[24px] text-[#9ca3af]" @click="close"
           >×</span
         >
@@ -95,11 +97,11 @@ watchEffect(() => {
           class="custom-el-input !bg-gray-50"
         >
           <template #prefix>
-            <VbenIcon icon="mdi:magnify" class="text-[16px] text-gray-400" />
+            <VbenIcon icon="mdi:magnify" class="text-[16px] text-[#9ca3af]" />
           </template>
         </el-input>
       </div>
-      <div class="flex-1 overflow-y-auto bg-white p-4">
+      <div class="flex-1 overflow-y-auto bg-[#ffffff] p-4">
         <KnowledgeTree
           :nodes="filtered"
           :mode="props.mode"

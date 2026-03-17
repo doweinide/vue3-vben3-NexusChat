@@ -14,7 +14,7 @@ const props = withDefaults(
 <template>
   <div class="flex cursor-pointer flex-col items-center">
     <div
-      class="mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-white"
+      class="mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-[#ffffff]"
       :style="{ backgroundColor: props.color }"
     >
       <VbenIcon :icon="props.icon" class="text-[16px]" />

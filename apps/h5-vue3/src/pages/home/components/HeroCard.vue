@@ -26,26 +26,26 @@ function onSecondary(): void {
 
 <template>
   <div
-    class="relative mb-6 overflow-hidden rounded-2xl bg-[#1890ff] p-5 text-white transition active:scale-[0.98]"
+    class="relative mb-6 overflow-hidden rounded-[16px] bg-[#1890ff] p-5 text-[#ffffff] transition active:scale-[0.98]"
   >
     <div class="mb-4 flex items-start justify-between">
       <div>
-        <h2 class="text-[16px]">{{ props.title }}</h2>
-        <p class="text-[12px] text-[#e0f2fe]">{{ props.subtitle }}</p>
+        <h2 class="text-[18px] font-[700]">{{ props.title }}</h2>
+        <p class="mt-1 text-[12px] text-[#e0f2fe]">{{ props.subtitle }}</p>
       </div>
-      <div class="rounded-lg bg-white/20 p-2">
+      <div class="rounded-[8px] bg-[#ffffff]/20 p-2">
         <VbenIcon icon="solar:magic-stick-2-outline" class="text-[18px]" />
       </div>
     </div>
     <div class="flex gap-3">
       <button
-        class="flex-1 rounded-xl bg-white px-3 py-2 text-[12px] text-[#1890ff]"
+        class="flex-1 rounded-[12px] bg-[#ffffff] px-3 py-2 text-[13px] font-[500] text-[#1890ff]"
         @click="onPrimary"
       >
         {{ props.primaryText }}
       </button>
       <button
-        class="rounded-xl bg-black/20 px-4 py-2 text-[12px]"
+        class="rounded-[12px] bg-[#000000]/20 px-4 py-2 text-[13px] font-[500] text-[#ffffff]"
         @click="onSecondary"
       >
         我的笔记

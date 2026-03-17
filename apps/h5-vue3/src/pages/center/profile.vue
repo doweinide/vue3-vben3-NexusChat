@@ -77,33 +77,33 @@ function testAIConnection(): void {
 <template>
   <div class="relative flex h-full flex-col bg-[#f9fafb]">
     <header
-      class="flex h-12 items-center justify-center border-b border-gray-100 bg-white shadow-sm"
+      class="flex h-12 items-center justify-center border-b border-gray-100 bg-[#ffffff] shadow-sm"
     >
-      <h1 class="text-[18px] font-bold text-[#1f2937]">我的中心</h1>
+      <h1 class="text-[18px] font-[700] text-[#1f2937]">我的中心</h1>
     </header>
 
     <main class="flex-1 overflow-y-auto p-4 pb-24">
       <div
-        class="relative mb-6 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3b82f6] to-[#2563eb] p-6 text-white shadow-lg shadow-blue-200"
+        class="relative mb-4 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#3b82f6] to-[#2563eb] p-6 text-[#ffffff] shadow-lg shadow-blue-200"
       >
         <div class="mb-6 flex items-center justify-between">
           <div class="flex items-center gap-4">
             <div
-              class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-white/20 bg-white/20 text-white backdrop-blur-sm"
+              class="flex h-16 w-16 items-center justify-center rounded-full border-4 border-[#ffffff]/20 bg-[#ffffff]/20 text-[#ffffff] backdrop-blur-sm"
             >
               <VbenIcon icon="mdi:account" class="text-[32px]" />
             </div>
             <div>
-              <div class="text-[20px] font-bold">用户名称</div>
+              <div class="text-[20px] font-[700]">用户名称</div>
               <div
-                class="mt-1 inline-block rounded-full bg-white/10 px-3 py-0.5 text-[12px] backdrop-blur-md"
+                class="mt-1 inline-block rounded-full bg-[#ffffff]/10 px-3 py-0.5 text-[12px] backdrop-blur-md"
               >
                 ID: 8839201
               </div>
             </div>
           </div>
           <div
-            class="rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[12px] backdrop-blur-md"
+            class="rounded-full border border-[#ffffff]/20 bg-[#ffffff]/10 px-4 py-1.5 text-[12px] backdrop-blur-md"
           >
             已签到
           </div>
@@ -114,10 +114,10 @@ function testAIConnection(): void {
             :key="s.label"
             class="flex flex-col items-center gap-1"
           >
-            <span class="text-[20px] font-bold leading-none">{{
+            <span class="text-[20px] font-[700] leading-none">{{
               s.value
             }}</span>
-            <span class="text-[12px] text-blue-100 opacity-80">{{
+            <span class="text-[12px] text-[#dbeafe] opacity-80">{{
               s.label
             }}</span>
           </div>
@@ -125,7 +125,7 @@ function testAIConnection(): void {
       </div>
 
       <div
-        class="mb-4 grid grid-cols-4 gap-2 rounded-[20px] bg-white p-5 shadow-sm"
+        class="mb-4 grid grid-cols-4 gap-2 rounded-[20px] bg-[#ffffff] p-5 shadow-sm"
       >
         <FuncItem
           color="#ef4444"
@@ -154,7 +154,7 @@ function testAIConnection(): void {
       </div>
 
       <div
-        class="mb-4 overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-sm"
+        class="mb-4 overflow-hidden rounded-[20px] border border-gray-100 bg-[#ffffff] shadow-sm"
       >
         <div
           class="flex cursor-pointer items-center border-b border-gray-50 p-4 transition-colors active:bg-gray-50"
@@ -180,7 +180,7 @@ function testAIConnection(): void {
           />
           <span class="flex-1 text-[15px] text-[#1f2937]">消息通知</span>
           <span
-            class="mr-2 rounded-full bg-[#ef4444] px-2.5 py-0.5 text-[11px] text-white"
+            class="mr-2 rounded-full bg-[#ef4444] px-2.5 py-0.5 text-[11px] text-[#ffffff]"
             >2条未读</span
           >
           <VbenIcon
@@ -191,7 +191,7 @@ function testAIConnection(): void {
       </div>
 
       <div
-        class="mb-4 overflow-hidden rounded-[20px] border border-gray-100 bg-white shadow-sm"
+        class="mb-4 overflow-hidden rounded-[20px] border border-gray-100 bg-[#ffffff] shadow-sm"
       >
         <div
           class="flex cursor-pointer items-center border-b border-gray-50 p-4 transition-colors active:bg-gray-50"
@@ -233,26 +233,26 @@ function testAIConnection(): void {
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
       >
         <div
           class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[18px] font-bold text-[#1f2937]">系统设置</h3>
+          <h3 class="text-[18px] font-[700] text-[#1f2937]">系统设置</h3>
           <VbenIcon
             icon="mdi:close"
             class="cursor-pointer text-[24px] text-[#9ca3af]"
             @click="activePopup = ''"
           />
         </div>
-        <div class="flex-1 space-y-4 overflow-y-auto bg-white p-4">
+        <div class="flex-1 space-y-4 overflow-y-auto bg-[#ffffff] p-4">
           <div class="rounded-[16px] border border-gray-100 bg-gray-50 p-4">
             <div class="mb-4 flex items-center gap-2">
               <VbenIcon
                 icon="mdi:robot-outline"
                 class="text-[20px] text-[#1890ff]"
               />
-              <span class="text-[14px] font-bold text-[#1f2937]"
+              <span class="text-[14px] font-[700] text-[#1f2937]"
                 >AI 服务配置</span
               >
             </div>
@@ -318,12 +318,12 @@ function testAIConnection(): void {
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
       >
         <div
           class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[18px] font-bold text-[#1f2937]">消息通知</h3>
+          <h3 class="text-[18px] font-[700] text-[#1f2937]">消息通知</h3>
           <div class="flex items-center gap-4">
             <span
               class="cursor-pointer text-[14px] text-[#1890ff]"
@@ -342,7 +342,9 @@ function testAIConnection(): void {
             class="relative rounded-[16px] border border-blue-100 bg-blue-50 p-4"
           >
             <div class="mb-2 flex items-center justify-between">
-              <span class="text-[14px] font-bold text-[#1890ff]">系统通知</span>
+              <span class="text-[14px] font-[700] text-[#1890ff]"
+                >系统通知</span
+              >
               <span class="text-[12px] text-[#9ca3af]">10分钟前</span>
             </div>
             <p class="text-[13px] text-[#4b5563]">
@@ -352,9 +354,11 @@ function testAIConnection(): void {
               class="absolute right-4 top-4 h-2 w-2 rounded-full bg-red-500"
             ></div>
           </div>
-          <div class="rounded-[16px] border border-gray-100 bg-white p-4">
+          <div class="rounded-[16px] border border-gray-100 bg-[#ffffff] p-4">
             <div class="mb-2 flex items-center justify-between">
-              <span class="text-[14px] font-bold text-[#374151]">做题提醒</span>
+              <span class="text-[14px] font-[700] text-[#374151]"
+                >做题提醒</span
+              >
               <span class="text-[12px] text-[#9ca3af]">昨天</span>
             </div>
             <p class="text-[13px] text-[#6b7280]">
@@ -374,19 +378,19 @@ function testAIConnection(): void {
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
       >
         <div
           class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[18px] font-bold text-[#1f2937]">数据备份与恢复</h3>
+          <h3 class="text-[18px] font-[700] text-[#1f2937]">数据备份与恢复</h3>
           <VbenIcon
             icon="mdi:close"
             class="cursor-pointer text-[24px] text-[#9ca3af]"
             @click="activePopup = ''"
           />
         </div>
-        <div class="flex-1 space-y-4 overflow-y-auto bg-white p-6">
+        <div class="flex-1 space-y-4 overflow-y-auto bg-[#ffffff] p-6">
           <div
             class="cursor-pointer rounded-[16px] border border-blue-100 bg-blue-50 p-5 text-center transition-colors active:bg-blue-100"
             @click="handleExport"
@@ -395,7 +399,7 @@ function testAIConnection(): void {
               icon="mdi:export"
               class="mb-2 text-[32px] text-[#1890ff]"
             />
-            <h4 class="text-[15px] font-bold text-[#1f2937]">导出所有数据</h4>
+            <h4 class="text-[15px] font-[700] text-[#1f2937]">导出所有数据</h4>
             <p class="mt-1 text-[12px] text-[#6b7280]">生成 JSON 备份文件</p>
           </div>
           <div
@@ -406,7 +410,7 @@ function testAIConnection(): void {
               icon="mdi:import"
               class="mb-2 text-[32px] text-[#10b981]"
             />
-            <h4 class="text-[15px] font-bold text-[#1f2937]">导入备份数据</h4>
+            <h4 class="text-[15px] font-[700] text-[#1f2937]">导入备份数据</h4>
             <p class="mt-1 text-[12px] text-[#6b7280]">从 JSON 文件恢复</p>
           </div>
         </div>
@@ -422,19 +426,19 @@ function testAIConnection(): void {
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
       >
         <div
           class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[18px] font-bold text-[#1f2937]">帮助与反馈</h3>
+          <h3 class="text-[18px] font-[700] text-[#1f2937]">帮助与反馈</h3>
           <VbenIcon
             icon="mdi:close"
             class="cursor-pointer text-[24px] text-[#9ca3af]"
             @click="activePopup = ''"
           />
         </div>
-        <div class="flex-1 overflow-y-auto bg-white p-4">
+        <div class="flex-1 overflow-y-auto bg-[#ffffff] p-4">
           <div class="space-y-4">
             <el-collapse class="!border-none" accordion>
               <el-collapse-item
@@ -459,7 +463,7 @@ function testAIConnection(): void {
             </el-collapse>
 
             <div class="mt-8">
-              <h4 class="mb-3 text-[15px] font-bold text-[#1f2937]">
+              <h4 class="mb-3 text-[15px] font-[700] text-[#1f2937]">
                 意见反馈
               </h4>
               <el-input
