@@ -57,149 +57,157 @@ function closeTree(): void {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col">
-    <header class="flex items-center justify-between px-5 pb-2 pt-6">
+  <div class="relative flex h-full flex-col bg-[#f9fafb]">
+    <header class="flex items-center justify-between px-6 pb-4 pt-8">
       <div>
-        <h1 class="text-[18px] tracking-tight text-[#111827]">智库 AI</h1>
-        <p class="text-[12px] text-[#9ca3af]">构建你的第二大脑</p>
+        <h1 class="text-[20px] font-bold tracking-tight text-[#111827]">
+          智库 AI
+        </h1>
+        <p class="mt-1 text-[13px] text-[#6b7280]">构建你的第二大脑</p>
       </div>
       <div
-        class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-[#6b7280]"
+        class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#6b7280] shadow-sm"
       >
-        <VbenIcon icon="mdi:bell-outline" class="text-[14px]" />
+        <VbenIcon icon="mdi:bell-outline" class="text-[18px]" />
       </div>
     </header>
 
-    <main class="flex-1 overflow-y-auto p-5 pb-24">
+    <main class="flex-1 overflow-y-auto px-5 pb-24">
       <HeroCard
         title="笔记生成题库"
         subtitle="AI 自动分析，一键生成复习题"
         primary-text="新建笔记"
+        class="mb-6 rounded-[20px] shadow-md"
         @primary="goto('/note?action=create')"
         @secondary="goto('/note')"
       />
 
       <div class="mb-6 grid grid-cols-2 gap-4">
         <div
-          class="flex cursor-pointer items-center gap-3 rounded-xl border border-orange-100 bg-orange-50 p-4"
+          class="flex cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-transform active:scale-95"
           @click="startReview"
         >
           <div
-            class="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-[#f97316]"
+            class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-orange-50 text-[#f97316]"
           >
-            <VbenIcon icon="mdi:history" class="text-[16px]" />
+            <VbenIcon icon="mdi:history" class="text-[20px]" />
           </div>
           <div>
-            <div class="text-[16px] leading-none text-[#1f2937]">
+            <div class="text-[24px] font-bold leading-none text-[#1f2937]">
               {{ stats.pendingReview }}
             </div>
-            <div class="mt-1 text-[12px] text-[#6b7280]">待复习</div>
+            <div class="mt-1 text-[13px] text-[#6b7280]">待复习</div>
           </div>
         </div>
         <div
-          class="flex items-center gap-3 rounded-xl border border-purple-100 bg-purple-50 p-4"
+          class="flex flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm"
         >
           <div
-            class="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100 text-[#8b5cf6]"
+            class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-purple-50 text-[#8b5cf6]"
           >
-            <VbenIcon icon="mdi:brain" class="text-[16px]" />
+            <VbenIcon icon="mdi:brain" class="text-[20px]" />
           </div>
           <div>
-            <div class="text-[16px] leading-none text-[#1f2937]">
+            <div class="text-[24px] font-bold leading-none text-[#1f2937]">
               {{ stats.masteryRate }}%
             </div>
-            <div class="mt-1 text-[12px] text-[#6b7280]">掌握率</div>
+            <div class="mt-1 text-[13px] text-[#6b7280]">掌握率</div>
           </div>
         </div>
       </div>
 
-      <div class="mb-6">
+      <div class="mb-8">
         <div
-          class="relative cursor-pointer overflow-hidden rounded-2xl bg-[#10b981] p-4 text-white"
+          class="relative cursor-pointer overflow-hidden rounded-[24px] bg-gradient-to-r from-[#10b981] to-[#059669] p-5 text-white shadow-lg transition-transform active:scale-[0.98]"
           @click="continueLastQuiz"
         >
           <div class="flex items-center justify-between">
             <div>
-              <div class="mb-1 flex items-center gap-2">
-                <span class="rounded bg-white/20 px-2 py-0.5 text-[10px]"
+              <div class="mb-2 flex items-center gap-2">
+                <span
+                  class="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] backdrop-blur-sm"
                   >最近练习</span
                 >
-                <span class="text-[12px] text-[#d1fae5]"
+                <span class="text-[12px] text-emerald-100"
                   >上次练习到 {{ lastPractice.time }}</span
                 >
               </div>
-              <h3 class="text-[16px]">{{ lastPractice.title }}</h3>
-              <p class="mt-1 text-[12px] text-[#d1fae5]">
+              <h3 class="text-[18px] font-bold">{{ lastPractice.title }}</h3>
+              <p class="mt-1 text-[13px] text-emerald-100 opacity-90">
                 已完成 {{ lastPractice.progress }} • 正确率
                 {{ lastPractice.accuracy }}%
               </p>
             </div>
             <div
-              class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#059669]"
+              class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#059669] shadow-md"
             >
-              <VbenIcon icon="mdi:play" class="text-[18px]" />
+              <VbenIcon icon="mdi:play" class="ml-0.5 text-[24px]" />
             </div>
           </div>
         </div>
       </div>
 
-      <div class="mb-6">
-        <div class="mb-3 flex items-center justify-between px-1">
-          <h3 class="text-[14px] text-[#1f2937]">知识体系</h3>
+      <div class="mb-8">
+        <div class="mb-4 flex items-center justify-between px-1">
+          <h3 class="text-[16px] font-bold text-[#1f2937]">知识体系</h3>
           <span
-            class="cursor-pointer text-[12px] text-[#9ca3af]"
+            class="flex cursor-pointer items-center text-[13px] text-[#6b7280]"
             @click="goto('/knowledge')"
-            >管理 ></span
-          >
+            >管理 <VbenIcon icon="mdi:chevron-right" class="text-[14px]"
+          /></span>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-4">
           <div
-            class="flex h-24 cursor-pointer flex-col justify-between rounded-xl border border-gray-100 bg-gray-50 p-4"
+            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-colors active:bg-gray-50"
             @click="openTree"
           >
-            <VbenIcon
-              icon="mdi:source-branch"
-              class="text-[18px] text-[#10b981]"
-            />
+            <div
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#10b981]"
+            >
+              <VbenIcon icon="mdi:source-branch" class="text-[20px]" />
+            </div>
             <div>
-              <div class="text-[12px] text-[#1f2937]">知识树</div>
-              <div class="text-[10px] text-[#9ca3af]">结构化学习</div>
+              <div class="text-[14px] font-bold text-[#1f2937]">知识树</div>
+              <div class="text-[12px] text-[#9ca3af]">结构化学习</div>
             </div>
           </div>
           <div
-            class="flex h-24 cursor-pointer flex-col justify-between rounded-xl border border-gray-100 bg-gray-50 p-4"
+            class="group flex h-28 cursor-pointer flex-col justify-between rounded-[20px] bg-white p-5 shadow-sm transition-colors active:bg-gray-50"
             @click="startRandomQuiz"
           >
-            <VbenIcon
-              icon="mdi:shuffle-variant"
-              class="text-[18px] text-[#3b82f6]"
-            />
+            <div
+              class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#3b82f6]"
+            >
+              <VbenIcon icon="mdi:shuffle-variant" class="text-[20px]" />
+            </div>
             <div>
-              <div class="text-[12px] text-[#1f2937]">随机练习</div>
-              <div class="text-[10px] text-[#9ca3af]">碎片化巩固</div>
+              <div class="text-[14px] font-bold text-[#1f2937]">随机练习</div>
+              <div class="text-[12px] text-[#9ca3af]">碎片化巩固</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="border-t border-gray-100 pt-6">
+      <div class="pb-4">
         <div
-          class="flex cursor-pointer items-center justify-between rounded-xl border border-gray-100 bg-gray-50 p-4"
+          class="flex cursor-pointer items-center justify-between rounded-[20px] bg-white p-4 shadow-sm transition-colors active:bg-gray-50"
           @click="
             goto({ path: '/knowledge', query: { action: 'addQ' } } as any)
           "
         >
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-4">
             <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#6b7280] shadow-sm"
+              class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-[#4b5563]"
             >
-              <VbenIcon icon="mdi:pencil-outline" class="text-[14px]" />
+              <VbenIcon icon="mdi:pencil-outline" class="text-[18px]" />
             </div>
-            <span class="text-[12px] text-[#4b5563]">手动录入题目</span>
+            <span class="text-[14px] font-medium text-[#374151]"
+              >手动录入题目</span
+            >
           </div>
           <VbenIcon
             icon="mdi:chevron-right"
-            class="text-[12px] text-[#d1d5db]"
+            class="text-[16px] text-[#d1d5db]"
           />
         </div>
       </div>

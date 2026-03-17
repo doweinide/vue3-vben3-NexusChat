@@ -45,10 +45,6 @@ function onRemove(node: KnowledgeTreeNode): void {
   emit('remove', node);
 }
 
-function onKeywordChange(v: string): void {
-  keyword.value = v;
-}
-
 function match(node: KnowledgeTreeNode, k: string): boolean {
   if (!k) return true;
   const t = node.title.toLowerCase();
@@ -75,25 +71,35 @@ watchEffect(() => {
 </script>
 
 <template>
-  <t-popup v-model:visible="visible" placement="bottom">
-    <div class="flex max-h-screen flex-col rounded-t-2xl bg-white">
+  <el-drawer
+    v-model="visible"
+    direction="btt"
+    size="70%"
+    :with-header="false"
+    class="custom-drawer"
+  >
+    <div class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white">
       <div
-        class="flex items-center justify-between border-b border-gray-100 p-4"
+        class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
       >
-        <h3 class="text-[14px] text-[#111827]">{{ props.title }}</h3>
-        <span class="cursor-pointer text-[20px] text-[#9ca3af]" @click="close"
+        <h3 class="text-[16px] font-bold text-[#111827]">{{ props.title }}</h3>
+        <span class="cursor-pointer text-[24px] text-[#9ca3af]" @click="close"
           >×</span
         >
       </div>
-      <div class="border-b border-gray-50 p-3">
-        <input
-          class="w-full rounded border border-gray-200 p-2 text-[12px]"
+      <div class="shrink-0 border-b border-gray-50 p-3">
+        <el-input
+          v-model="keyword"
           placeholder="搜索知识点..."
-          :value="keyword"
-          @input="onKeywordChange(($event.target as HTMLInputElement).value)"
-        />
+          clearable
+          class="custom-el-input !bg-gray-50"
+        >
+          <template #prefix>
+            <VbenIcon icon="mdi:magnify" class="text-[16px] text-gray-400" />
+          </template>
+        </el-input>
       </div>
-      <div class="flex-1 overflow-y-auto p-4">
+      <div class="flex-1 overflow-y-auto bg-white p-4">
         <KnowledgeTree
           :nodes="filtered"
           :mode="props.mode"
@@ -103,5 +109,5 @@ watchEffect(() => {
         />
       </div>
     </div>
-  </t-popup>
+  </el-drawer>
 </template>

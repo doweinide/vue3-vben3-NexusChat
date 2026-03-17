@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import BottomTabBar from '../../components/BottomTabBar.vue';
 import KnowledgeTree from '../../components/KnowledgeTree.vue';
+import KnowledgeTreeModal from '../../components/KnowledgeTreeModal.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
 import NoteItem from './components/NoteItem.vue';
 
@@ -14,9 +15,11 @@ const route = useRoute();
 
 const viewType = ref<'list' | 'tree'>('list');
 const showEdit = ref(false);
+const showTreeSelect = ref(false);
 const editTitle = ref('');
 const editContent = ref('');
 const editTag = ref('未分类');
+const editTagId = ref<number | string>('');
 
 // TODO: 转移到 store
 const notes = ref([
@@ -43,9 +46,28 @@ const tree = ref([
   { id: 1, title: '前端基础', children: [{ id: 11, title: 'HTML5' }] },
 ]);
 
+function onTreeSelectChange(val: any): void {
+  // el-tree-select 选中后处理
+  const findNode = (nodes: any[], id: any): any => {
+    for (const node of nodes) {
+      if (node.id === id) return node;
+      if (node.children) {
+        const found = findNode(node.children, id);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const node = findNode(tree.value, val);
+  if (node) {
+    editTag.value = node.title;
+  }
+}
+
 function onTreeSelect(node: KnowledgeTreeNode): void {
-  // 选中树节点后，简单记录到标签，模拟“选中分类”
+  // 原组件遗留的方法，可能列表模式还会用到
   editTag.value = node.title;
+  showTreeSelect.value = false;
 }
 
 function back(): void {
@@ -74,12 +96,14 @@ function openEdit(id: number): void {
 
 function saveNote(): void {
   if (editTitle.value.trim().length === 0) return;
-  if (notes.value.some((n) => n.title === editTitle.value)) {
-    notes.value = notes.value.map((n) =>
-      n.title === editTitle.value
-        ? { ...n, content: editContent.value, tag: editTag.value }
-        : n,
-    );
+  const existingNote = notes.value.find((n) => n.title === editTitle.value);
+
+  if (existingNote) {
+    // 更新现有笔记
+    Object.assign(existingNote, {
+      content: editContent.value,
+      tag: editTag.value,
+    });
   } else {
     notes.value.unshift({
       id: Date.now(),
@@ -99,112 +123,167 @@ if ((route.query?.action as string) === 'create') {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col">
+  <div class="relative flex h-full flex-col bg-[#f9fafb]">
     <header
-      class="flex h-12 items-center justify-between border-b border-gray-200 px-4"
+      class="flex h-12 items-center justify-between border-b border-gray-100 bg-white px-4 shadow-sm"
     >
       <div class="flex items-center gap-3">
         <VbenIcon
           icon="mdi:arrow-left"
-          class="cursor-pointer text-[16px] text-[#4b5563]"
+          class="cursor-pointer text-[20px] text-[#4b5563]"
           @click="back"
         />
-        <h1 class="text-[16px] text-[#1f2937]">我的笔记</h1>
+        <h1 class="text-[18px] font-bold text-[#1f2937]">我的笔记</h1>
       </div>
-      <div class="flex items-center gap-2">
-        <div class="flex rounded-lg bg-gray-100 p-0.5">
+      <div class="flex items-center gap-3">
+        <div class="flex rounded-[10px] bg-gray-100 p-0.5">
           <div
-            class="cursor-pointer rounded-md p-1.5"
+            class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
             :class="
-              viewType === 'tree' ? 'bg-white text-[#1890ff]' : 'text-[#9ca3af]'
+              viewType === 'tree'
+                ? 'bg-white text-[#1890ff] shadow-sm'
+                : 'text-[#9ca3af]'
             "
             @click="toggleView('tree')"
           >
-            <VbenIcon icon="mdi:folder-outline" class="text-[14px]" />
+            <VbenIcon icon="mdi:folder-outline" class="text-[16px]" />
           </div>
           <div
-            class="cursor-pointer rounded-md p-1.5"
+            class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
             :class="
-              viewType === 'list' ? 'bg-white text-[#1890ff]' : 'text-[#9ca3af]'
+              viewType === 'list'
+                ? 'bg-white text-[#1890ff] shadow-sm'
+                : 'text-[#9ca3af]'
             "
             @click="toggleView('list')"
           >
-            <VbenIcon icon="mdi:format-list-bulleted" class="text-[14px]" />
+            <VbenIcon icon="mdi:format-list-bulleted" class="text-[16px]" />
           </div>
         </div>
-        <VbenIcon
-          icon="mdi:plus"
-          class="cursor-pointer text-[18px] text-[#4b5563]"
+        <div
+          class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-[#4b5563] active:bg-gray-200"
           @click="openCreate"
-        />
+        >
+          <VbenIcon icon="mdi:plus" class="text-[20px]" />
+        </div>
       </div>
     </header>
 
     <main class="flex-1 overflow-y-auto p-4 pb-24">
       <div
         v-if="viewType === 'tree'"
-        class="rounded-xl border border-gray-100 bg-white p-2"
+        class="rounded-[16px] border border-gray-100 bg-white p-4 shadow-sm"
       >
         <KnowledgeTree :nodes="tree" mode="select" @select="onTreeSelect" />
       </div>
-      <div v-else class="space-y-3">
+      <div v-else class="space-y-4">
         <div class="mb-2">
-          <input
-            class="w-full rounded-lg border border-gray-200 p-2.5 text-[12px]"
+          <el-input
             placeholder="搜索笔记标题..."
-          />
+            class="custom-el-input !bg-white"
+            clearable
+          >
+            <template #prefix>
+              <VbenIcon icon="mdi:magnify" class="text-[16px] text-gray-400" />
+            </template>
+          </el-input>
         </div>
         <NoteItem
           v-for="n in notes"
           :key="n.id"
           :note="n"
+          class="rounded-[16px] border border-gray-100 bg-white shadow-sm transition-transform active:scale-[0.99]"
           @open="openEdit(n.id)"
         />
       </div>
     </main>
 
-    <div v-if="showEdit" class="fixed inset-0 z-50 flex items-end bg-black/40">
-      <div class="flex h-[90%] w-full flex-col rounded-t-2xl bg-white">
+    <el-drawer
+      v-model="showEdit"
+      direction="btt"
+      size="90%"
+      :with-header="false"
+      class="custom-drawer"
+    >
+      <div
+        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-white"
+      >
         <div
-          class="flex items-center justify-between border-b border-gray-100 p-4"
+          class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
         >
-          <h3 class="text-[14px] text-[#1f2937]">
+          <h3 class="text-[18px] font-bold text-[#1f2937]">
             {{ editTitle ? '编辑笔记' : '新建笔记' }}
           </h3>
-          <span
-            class="cursor-pointer text-[20px] text-[#9ca3af]"
+          <VbenIcon
+            icon="mdi:close"
+            class="cursor-pointer text-[24px] text-[#9ca3af]"
             @click="showEdit = false"
-            >×</span
-          >
-        </div>
-        <div class="flex flex-1 flex-col overflow-y-auto p-4">
-          <input
-            v-model="editTitle"
-            class="w-full border-b border-gray-100 pb-2 text-[14px] focus:outline-none"
-            placeholder="请输入笔记标题"
           />
-          <div class="my-3">
-            <div class="rounded-lg bg-gray-50 p-2 text-[12px] text-[#6b7280]">
-              {{ editTag }}
-            </div>
+        </div>
+        <div
+          class="flex flex-1 flex-col space-y-4 overflow-y-auto bg-white p-4"
+        >
+          <div class="rounded-[12px] bg-gray-50 p-1">
+            <el-input
+              v-model="editTitle"
+              placeholder="请输入笔记标题"
+              class="custom-el-input"
+            />
           </div>
-          <textarea
-            v-model="editContent"
-            class="w-full flex-1 resize-none text-[12px] leading-relaxed text-[#374151] focus:outline-none"
-            placeholder="在此输入笔记内容..."
-          ></textarea>
-          <div class="border-t border-gray-100 pt-4">
-            <button
-              class="w-full rounded-lg bg-[#1890ff] py-3 text-[12px] text-white"
+
+          <div
+            class="flex items-center justify-between rounded-[12px] border border-gray-100 bg-gray-50 p-3 shadow-sm"
+          >
+            <span class="text-[14px] text-[#1f2937]">关联知识点</span>
+            <el-tree-select
+              v-model="editTagId"
+              :data="tree"
+              :props="{ label: 'title', value: 'id' }"
+              placeholder="请选择"
+              filterable
+              class="w-[180px]"
+              @change="onTreeSelectChange"
+            />
+          </div>
+
+          <div class="flex flex-1 flex-col rounded-[12px] bg-gray-50 p-1">
+            <el-input
+              v-model="editContent"
+              type="textarea"
+              class="custom-el-textarea flex-1"
+              placeholder="在此输入笔记内容..."
+              :autosize="{ minRows: 10 }"
+            />
+          </div>
+
+          <div class="mt-auto shrink-0 pt-4">
+            <el-button
+              type="primary"
+              class="!h-12 w-full !rounded-full !text-[16px]"
               @click="saveNote"
             >
               保存
-            </button>
+            </el-button>
           </div>
         </div>
       </div>
-    </div>
+    </el-drawer>
+    <el-drawer
+      v-model="showTreeSelect"
+      direction="btt"
+      size="90%"
+      :with-header="false"
+      class="custom-drawer"
+    >
+      <KnowledgeTreeModal
+        v-model="showTreeSelect"
+        :nodes="tree"
+        mode="select"
+        title="选择关联知识点"
+        @select="onTreeSelect"
+      />
 
-    <BottomTabBar active="note" />
+      <BottomTabBar active="note" />
+    </el-drawer>
   </div>
 </template>
