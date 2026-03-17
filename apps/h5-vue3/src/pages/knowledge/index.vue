@@ -4,7 +4,6 @@ import type { KnowledgeTreeNode } from '../../components/KnowledgeTree.vue';
 import { reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
-import BottomTabBar from '../../components/BottomTabBar.vue';
 import KnowledgeTree from '../../components/KnowledgeTree.vue';
 import KnowledgeTreeModal from '../../components/KnowledgeTreeModal.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
@@ -229,7 +228,5 @@ if ((route.query?.action as string) === 'addQ') {
       title="选择知识点"
       @select="onTreeSelect"
     />
-
-    <BottomTabBar active="knowledge" />
   </div>
 </template>

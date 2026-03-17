@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import BottomTabBar from '../../components/BottomTabBar.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
 
 type Question = {
@@ -192,7 +191,5 @@ function score(): number {
         {{ idx < questions.length - 1 ? '下一题' : '提交试卷' }}
       </el-button>
     </div>
-
-    <BottomTabBar active="home" />
   </div>
 </template>

@@ -2,7 +2,6 @@
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import BottomTabBar from '../../components/BottomTabBar.vue';
 import KnowledgeTreeModal from '../../components/KnowledgeTreeModal.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
 import HeroCard from './components/HeroCard.vue';
@@ -220,7 +219,5 @@ function closeTree(): void {
       mode="select"
       @select="closeTree"
     />
-
-    <BottomTabBar active="home" />
   </div>
 </template>
