@@ -44,6 +44,7 @@ export async function ignores(): Promise<Linter.Config[]> {
         '**/components.d.ts',
         '**/vite.config.mts.*',
         '**/openapi.json',
+        '**/原型/**',
         '**/*.sh',
         '**/*.ttf',
         '**/*.woff',

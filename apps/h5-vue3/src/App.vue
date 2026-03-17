@@ -1,12 +1,15 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { RouterView } from 'vue-router';
+</script>
 
 <template>
-  <h1 class="text-[33px] text-[red]">You did it!</h1>
-  <p>
-    Visit
-    <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to
-    read the documentation
-  </p>
+  <div
+    class="flex min-h-screen justify-center bg-gray-100 font-sans text-gray-800"
+  >
+    <div
+      class="relative flex h-screen w-full max-w-md flex-col overflow-hidden bg-white shadow-2xl"
+    >
+      <RouterView />
+    </div>
+  </div>
 </template>
-
-<style scoped></style>
