@@ -5,7 +5,6 @@ import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import KnowledgeTree from '../../components/KnowledgeTree.vue';
-import KnowledgeTreeModal from '../../components/KnowledgeTreeModal.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
 import NoteItem from './components/NoteItem.vue';
 
@@ -13,12 +12,6 @@ const router = useRouter();
 const route = useRoute();
 
 const viewType = ref<'list' | 'tree'>('list');
-const showEdit = ref(false);
-const showTreeSelect = ref(false);
-const editTitle = ref('');
-const editContent = ref('');
-const editTag = ref('未分类');
-const editTagId = ref<number | string>('');
 
 // TODO: 转移到 store
 const notes = ref([
@@ -41,32 +34,46 @@ const notes = ref([
 ]);
 
 // TODO: 转移到 store
-const tree = ref([
-  { id: 1, title: '前端基础', children: [{ id: 11, title: 'HTML5' }] },
+const tree = ref<KnowledgeTreeNode[]>([
+  {
+    id: 1,
+    title: '前端基础',
+    noteCount: 12,
+    questionCount: 45,
+    children: [
+      { id: 11, title: 'HTML5', noteCount: 5, questionCount: 20, children: [] },
+      { id: 12, title: 'CSS3', noteCount: 7, questionCount: 25, children: [] },
+    ],
+  },
+  {
+    id: 2,
+    title: 'JavaScript',
+    noteCount: 8,
+    questionCount: 30,
+    children: [
+      {
+        id: 21,
+        title: 'ES6+',
+        noteCount: 3,
+        questionCount: 15,
+        children: [],
+      },
+      {
+        id: 22,
+        title: '原型与继承',
+        noteCount: 5,
+        questionCount: 15,
+        children: [],
+      },
+    ],
+  },
 ]);
-
-function onTreeSelectChange(val: any): void {
-  // el-tree-select 选中后处理
-  const findNode = (nodes: any[], id: any): any => {
-    for (const node of nodes) {
-      if (node.id === id) return node;
-      if (node.children) {
-        const found = findNode(node.children, id);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-  const node = findNode(tree.value, val);
-  if (node) {
-    editTag.value = node.title;
-  }
-}
 
 function onTreeSelect(node: KnowledgeTreeNode): void {
   // 原组件遗留的方法，可能列表模式还会用到
-  editTag.value = node.title;
-  showTreeSelect.value = false;
+  // showTreeSelect.value = false;
+  // eslint-disable-next-line no-console
+  console.log('Selected node:', node);
 }
 
 function back(): void {
@@ -78,42 +85,11 @@ function toggleView(type: 'list' | 'tree'): void {
 }
 
 function openCreate(): void {
-  editTitle.value = '';
-  editContent.value = '';
-  editTag.value = '未分类';
-  showEdit.value = true;
+  router.push('/note/edit');
 }
 
 function openEdit(id: number): void {
-  const item = notes.value.find((n) => n.id === id);
-  if (!item) return;
-  editTitle.value = item.title;
-  editContent.value = item.content;
-  editTag.value = item.tag;
-  showEdit.value = true;
-}
-
-function saveNote(): void {
-  if (editTitle.value.trim().length === 0) return;
-  const existingNote = notes.value.find((n) => n.title === editTitle.value);
-
-  if (existingNote) {
-    // 更新现有笔记
-    Object.assign(existingNote, {
-      content: editContent.value,
-      tag: editTag.value,
-    });
-  } else {
-    notes.value.unshift({
-      id: Date.now(),
-      title: editTitle.value,
-      content: editContent.value,
-      date: '2026-03-17',
-      tag: editTag.value,
-      count: 0,
-    });
-  }
-  showEdit.value = false;
+  router.push(`/note/edit?id=${id}`);
 }
 
 if ((route.query?.action as string) === 'create') {
@@ -173,7 +149,23 @@ if ((route.query?.action as string) === 'create') {
         v-if="viewType === 'tree'"
         class="rounded-[16px] border border-gray-100 bg-[#ffffff] p-4 shadow-sm"
       >
-        <KnowledgeTree :nodes="tree" mode="select" @select="onTreeSelect" />
+        <KnowledgeTree :nodes="tree" mode="display" @click-item="onTreeSelect">
+          <template #subtitle="{ node }">
+            <div
+              class="mt-1 flex items-center gap-3 text-[12px] text-[#9ca3af]"
+            >
+              <span class="flex items-center gap-1">
+                <VbenIcon icon="mdi:note-text-outline" class="text-[14px]" />
+                {{ node.noteCount || 0 }} 笔记
+              </span>
+              <span class="h-3 w-[1px] bg-gray-200"></span>
+              <span class="flex items-center gap-1">
+                <VbenIcon icon="mdi:format-list-checks" class="text-[14px]" />
+                {{ node.questionCount || 0 }} 题目
+              </span>
+            </div>
+          </template>
+        </KnowledgeTree>
       </div>
       <div v-else class="space-y-4">
         <div class="mb-2">
@@ -196,91 +188,5 @@ if ((route.query?.action as string) === 'create') {
         />
       </div>
     </main>
-
-    <el-drawer
-      v-model="showEdit"
-      direction="btt"
-      size="90%"
-      :with-header="false"
-      class="custom-drawer"
-    >
-      <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
-      >
-        <div
-          class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
-        >
-          <h3 class="text-[18px] font-[700] text-[#1f2937]">
-            {{ editTitle ? '编辑笔记' : '新建笔记' }}
-          </h3>
-          <VbenIcon
-            icon="mdi:close"
-            class="cursor-pointer text-[24px] text-[#9ca3af]"
-            @click="showEdit = false"
-          />
-        </div>
-        <div
-          class="flex flex-1 flex-col space-y-4 overflow-y-auto bg-[#ffffff] p-4"
-        >
-          <div class="rounded-[12px] bg-gray-50 p-1">
-            <el-input
-              v-model="editTitle"
-              placeholder="请输入笔记标题"
-              class="custom-el-input"
-            />
-          </div>
-
-          <div
-            class="flex items-center justify-between rounded-[12px] border border-gray-100 bg-gray-50 p-3 shadow-sm"
-          >
-            <span class="text-[14px] text-[#1f2937]">关联知识点</span>
-            <el-tree-select
-              v-model="editTagId"
-              :data="tree"
-              :props="{ label: 'title', value: 'id' }"
-              placeholder="请选择"
-              filterable
-              class="w-[180px]"
-              @change="onTreeSelectChange"
-            />
-          </div>
-
-          <div class="flex flex-1 flex-col rounded-[12px] bg-gray-50 p-1">
-            <el-input
-              v-model="editContent"
-              type="textarea"
-              class="custom-el-textarea flex-1"
-              placeholder="在此输入笔记内容..."
-              :autosize="{ minRows: 10 }"
-            />
-          </div>
-
-          <div class="mt-auto shrink-0 pt-4">
-            <el-button
-              type="primary"
-              class="!h-12 w-full !rounded-full !text-[16px]"
-              @click="saveNote"
-            >
-              保存
-            </el-button>
-          </div>
-        </div>
-      </div>
-    </el-drawer>
-    <el-drawer
-      v-model="showTreeSelect"
-      direction="btt"
-      size="90%"
-      :with-header="false"
-      class="custom-drawer"
-    >
-      <KnowledgeTreeModal
-        v-model="showTreeSelect"
-        :nodes="tree"
-        mode="select"
-        title="选择关联知识点"
-        @select="onTreeSelect"
-      />
-    </el-drawer>
   </div>
 </template>

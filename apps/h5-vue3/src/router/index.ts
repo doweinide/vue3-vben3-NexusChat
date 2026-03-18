@@ -18,9 +18,24 @@ const router = createRouter({
           component: () => import('../pages/knowledge/index.vue'),
         },
         {
+          path: 'knowledge/review',
+          name: 'knowledge-review',
+          component: () => import('../pages/knowledge/review.vue'),
+        },
+        {
+          path: 'knowledge/edit',
+          name: 'knowledge-edit',
+          component: () => import('../pages/knowledge/edit.vue'),
+        },
+        {
           path: 'note',
           name: 'note',
           component: () => import('../pages/note/index.vue'),
+        },
+        {
+          path: 'note/edit',
+          name: 'note-edit',
+          component: () => import('../pages/note/edit.vue'),
         },
         {
           path: 'quiz',

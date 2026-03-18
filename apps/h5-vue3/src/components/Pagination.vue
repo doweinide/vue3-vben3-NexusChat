@@ -4,10 +4,10 @@ import { computed } from 'vue';
 import { ElPagination } from 'element-plus';
 
 const props = defineProps<{
-  total: number;
   currentPage: number;
-  pageSize: number;
   layout?: string;
+  pageSize: number;
+  total: number;
 }>();
 
 const emit = defineEmits<{

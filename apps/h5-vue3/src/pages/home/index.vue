@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { RouteLocationRaw } from 'vue-router';
+
 import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
@@ -30,7 +32,7 @@ const knowledgeTree = ref([
   { id: 2, title: 'JavaScript', children: [{ id: 21, title: 'ES6+' }] },
 ]);
 
-function goto(path: string): void {
+function goto(path: RouteLocationRaw): void {
   router.push(path);
 }
 
@@ -39,11 +41,11 @@ function startRandomQuiz(): void {
 }
 
 function startReview(): void {
-  // no-op
+  router.push('/center/wrong-book');
 }
 
 function continueLastQuiz(): void {
-  // no-op
+  router.push('/quiz');
 }
 
 function openTree(): void {
@@ -65,7 +67,8 @@ function closeTree(): void {
         <p class="mt-1 text-[13px] text-[#6b7280]">构建你的第二大脑</p>
       </div>
       <div
-        class="flex h-10 w-10 items-center justify-center rounded-full bg-[#ffffff] text-[#6b7280] shadow-sm"
+        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#ffffff] text-[#6b7280] shadow-sm transition-transform active:scale-95"
+        @click="goto('/center')"
       >
         <VbenIcon icon="mdi:bell-outline" class="text-[18px]" />
       </div>
@@ -89,7 +92,7 @@ function closeTree(): void {
           <div
             class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-orange-50 text-[#f97316]"
           >
-            <VbenIcon icon="mdi:history" class="text-[20px]" />
+            <VbenIcon icon="mdi:history" class="text-[50px]" />
           </div>
           <div>
             <div class="text-[24px] font-[700] leading-none text-[#1f2937]">
@@ -99,12 +102,13 @@ function closeTree(): void {
           </div>
         </div>
         <div
-          class="flex justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm"
+          class="flex cursor-pointer justify-between rounded-[20px] bg-[#ffffff] p-5 shadow-sm transition-transform active:scale-95"
+          @click="goto('/center/statistics')"
         >
           <div
             class="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-purple-50 text-[#8b5cf6]"
           >
-            <VbenIcon icon="mdi:brain" class="text-[20px]" />
+            <VbenIcon icon="mdi:brain" class="text-[50px]" />
           </div>
           <div>
             <div class="text-[24px] font-[700] leading-none text-[#1f2937]">
@@ -190,9 +194,7 @@ function closeTree(): void {
       <div class="pb-4">
         <div
           class="flex cursor-pointer items-center justify-between rounded-[20px] bg-[#ffffff] p-4 shadow-sm transition-colors active:bg-gray-50"
-          @click="
-            goto({ path: '/knowledge', query: { action: 'addQ' } } as any)
-          "
+          @click="goto({ path: '/knowledge', query: { action: 'addQ' } })"
         >
           <div class="flex items-center gap-4">
             <div
