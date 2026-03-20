@@ -39,7 +39,7 @@ const progressSummary = computed(() => {
 onMounted(() => {
   renderLineChart({
     grid: {
-      bottom: 20,
+      bottom: 60,
       containLabel: true,
       left: '2%',
       right: '2%',
