@@ -175,6 +175,114 @@ function onRemove(node: KnowledgeTreeNode): void {
       // cancel
     });
 }
+
+function findNodeById(
+  list: KnowledgeTreeNode[],
+  id: number | string,
+): KnowledgeTreeNode | null {
+  for (const node of list) {
+    if (node.id === id) return node;
+    if (node.children?.length) {
+      const found = findNodeById(node.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function extractNodeById(
+  list: KnowledgeTreeNode[],
+  id: number | string,
+): null | { node: KnowledgeTreeNode; sourceIndex: number } {
+  const index = list.findIndex((item) => item.id === id);
+  if (index !== -1) {
+    const [node] = list.splice(index, 1);
+    if (!node) return null;
+    return { node, sourceIndex: index };
+  }
+  for (const item of list) {
+    if (!item.children?.length) continue;
+    const extracted = extractNodeById(item.children, id);
+    if (extracted) return extracted;
+  }
+  return null;
+}
+
+function containsNode(
+  node: KnowledgeTreeNode,
+  targetId: number | string,
+): boolean {
+  if (node.id === targetId) return true;
+  if (!node.children?.length) return false;
+  return node.children.some((child) => containsNode(child, targetId));
+}
+
+function insertNodeToParent(
+  parentId: null | number | string,
+  targetIndex: number,
+  node: KnowledgeTreeNode,
+): boolean {
+  if (parentId === null) {
+    const safeIndex = Math.max(0, Math.min(targetIndex, tree.value.length));
+    tree.value.splice(safeIndex, 0, node);
+    return true;
+  }
+  const parentNode = findNodeById(tree.value, parentId);
+  if (!parentNode) return false;
+  const children = parentNode.children ?? [];
+  const safeIndex = Math.max(0, Math.min(targetIndex, children.length));
+  children.splice(safeIndex, 0, node);
+  parentNode.children = children;
+  return true;
+}
+
+function onMove(payload: {
+  dragId: number | string;
+  sourceIndex: number;
+  sourceParentId: null | number | string;
+  targetIndex: number;
+  targetParentId: null | number | string;
+}): void {
+  if (payload.dragId === payload.targetParentId) return;
+  const dragNode = findNodeById(tree.value, payload.dragId);
+  if (!dragNode) return;
+
+  // 【修复】禁止将节点拖入到它自己的子节点中，这会导致循环引用
+  if (
+    payload.targetParentId !== null &&
+    containsNode(dragNode, payload.targetParentId)
+  ) {
+    ElMessage.warning('不能将节点拖入自己的子节点');
+    return;
+  }
+
+  const extracted = extractNodeById(tree.value, payload.dragId);
+  if (!extracted) return;
+
+  let targetIndex = payload.targetIndex;
+
+  // 如果是在同一个父节点下拖拽，并且原位置在目标位置前面，抽出节点后，目标索引需要减一
+  if (
+    payload.sourceParentId === payload.targetParentId &&
+    extracted.sourceIndex < payload.targetIndex
+  ) {
+    targetIndex -= 1;
+  }
+
+  const inserted = insertNodeToParent(
+    payload.targetParentId,
+    targetIndex,
+    extracted.node,
+  );
+
+  if (!inserted) {
+    insertNodeToParent(
+      payload.sourceParentId,
+      extracted.sourceIndex,
+      extracted.node,
+    );
+  }
+}
 </script>
 
 <template>
@@ -213,11 +321,16 @@ function onRemove(node: KnowledgeTreeNode): void {
       </div>
 
       <div class="rounded-[20px] bg-[#ffffff] p-4 shadow-sm">
+        <div class="mb-3 flex items-center gap-2 text-[12px] text-[#9ca3af]">
+          <VbenIcon icon="mdi:drag" class="text-[14px]" />
+          长按拖动可排序、可拖入其他节点作为子级（FLIP 动画）
+        </div>
         <KnowledgeTree
           :nodes="tree"
           mode="manage"
           @add="onAddChild"
           @remove="onRemove"
+          @move="onMove"
         >
           <template #subtitle="{ node }">
             <div
