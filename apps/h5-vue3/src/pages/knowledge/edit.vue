@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage } from 'element-plus';
 
+import ModernHeader from '../../components/ModernHeader.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
+import { useReviewDataStore } from '../../stores/knowledge';
 
 const router = useRouter();
 const route = useRoute();
@@ -29,24 +31,26 @@ const importedDrafts = ref<
   }>
 >([]);
 
-// TODO: 转移到 store，如果是编辑模式，需要根据 id 获取题目详情
+const reviewDataStore = useReviewDataStore();
+const editData = isEdit.value
+  ? reviewDataStore.getQuestionById(route.query.id as string)
+  : null;
+
 const form = reactive({
   id: route.query.id || '',
-  type: '单选题',
-  content: isEdit.value ? 'Vue3 中响应式系统的核心是基于什么实现的？' : '',
-  options: isEdit.value
-    ? [
-        { label: 'A', value: 'Object.defineProperty' },
-        { label: 'B', value: 'Proxy' },
-        { label: 'C', value: 'Observer' },
-        { label: 'D', value: 'Watcher' },
-      ]
+  type: editData?.type || '单选题',
+  content: editData?.content || '',
+  options: editData?.options
+    ? editData.options.map((opt, idx) => ({
+        label: String.fromCodePoint(65 + idx),
+        value: opt,
+      }))
     : [
         { label: 'A', value: '' },
         { label: 'B', value: '' },
       ],
-  answer: isEdit.value ? ['B'] : [],
-  analysis: isEdit.value ? 'Vue3 使用 Proxy 来实现响应式数据拦截。' : '',
+  answer: editData?.answer || [],
+  analysis: editData?.analysis || '',
 });
 
 const questionTypes = ['单选题', '多选题', '判断题'];
@@ -292,27 +296,35 @@ function toggleAnswer(label: string): void {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col bg-[#f9fafb]">
-    <header
-      class="flex h-12 shrink-0 items-center justify-between border-b border-gray-100 bg-[#ffffff] px-4 shadow-sm"
+  <div class="relative flex h-full flex-col bg-[#F2F2F7] font-sans">
+    <!-- Top Background Decoration -->
+    <div
+      class="pointer-events-none absolute left-0 right-0 top-0 h-[200px] overflow-hidden"
     >
-      <div class="flex items-center gap-3">
-        <VbenIcon
-          icon="mdi:arrow-left"
-          class="cursor-pointer text-[24px] text-[#4b5563]"
-          @click="back"
-        />
-        <h1 class="text-[18px] font-[700] text-[#1f2937]">{{ pageTitle }}</h1>
-      </div>
       <div
-        class="cursor-pointer text-[15px] font-[500] text-[#1890ff]"
-        @click="save"
-      >
-        保存
-      </div>
-    </header>
+        class="absolute -left-1/4 -top-1/4 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-blue-300/30 to-purple-300/30 blur-[60px]"
+      ></div>
+      <div
+        class="absolute -right-1/4 top-0 h-[250px] w-[250px] rounded-full bg-gradient-to-bl from-emerald-300/20 to-teal-300/20 blur-[50px]"
+      ></div>
+      <div
+        class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#F2F2F7] to-transparent"
+      ></div>
+    </div>
 
-    <main class="flex-1 overflow-y-auto p-4">
+    <!-- Modern Header -->
+    <ModernHeader :title="pageTitle" @back="back">
+      <template #right>
+        <div
+          class="flex h-8 cursor-pointer items-center justify-center rounded-full bg-blue-500/90 px-3 text-[13px] font-[600] text-white shadow-sm ring-1 ring-black/[0.03] backdrop-blur-md transition-colors active:bg-blue-600"
+          @click="save"
+        >
+          保存
+        </div>
+      </template>
+    </ModernHeader>
+
+    <main class="relative z-10 flex-1 overflow-y-auto p-4 pb-12">
       <input
         ref="fileInput"
         type="file"
@@ -321,52 +333,91 @@ function toggleAnswer(label: string): void {
         @change="handleFileChange"
       />
       <div class="space-y-4">
-        <div class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm">
-          <div class="mb-3 text-[14px] font-[500] text-[#374151]">快捷生成</div>
-          <div class="grid grid-cols-3 gap-2">
+        <!-- Quick Generate Section -->
+        <div
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+        >
+          <div class="mb-3 flex items-center gap-2">
+            <VbenIcon
+              icon="solar:bolt-circle-bold-duotone"
+              class="text-[18px] text-amber-500"
+            />
+            <span class="text-[15px] font-[700] text-slate-800">快捷生成</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
             <button
-              class="flex items-center justify-center gap-1.5 rounded-[10px] border border-blue-100 bg-blue-50 py-2 text-[12px] font-[500] text-[#2563eb] active:bg-blue-100"
+              class="flex flex-col items-center justify-center gap-1.5 rounded-[16px] border border-slate-100 bg-white py-3 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-transform active:scale-[0.96]"
               @click="openFileImport"
             >
-              <VbenIcon icon="mdi:file-import-outline" class="text-[15px]" />
-              JSON 文件
+              <div
+                class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-500"
+              >
+                <VbenIcon
+                  icon="solar:file-download-bold-duotone"
+                  class="text-[18px]"
+                />
+              </div>
+              <span class="text-[12px] font-[600] text-slate-600"
+                >导入文件</span
+              >
             </button>
             <button
-              class="flex items-center justify-center gap-1.5 rounded-[10px] border border-indigo-100 bg-indigo-50 py-2 text-[12px] font-[500] text-[#4f46e5] active:bg-indigo-100"
+              class="flex flex-col items-center justify-center gap-1.5 rounded-[16px] border border-slate-100 bg-white py-3 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-transform active:scale-[0.96]"
               @click="activePopup = 'json'"
             >
-              <VbenIcon icon="mdi:code-json" class="text-[15px]" />
-              粘贴 JSON
+              <div
+                class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-50 text-indigo-500"
+              >
+                <VbenIcon
+                  icon="solar:code-circle-bold-duotone"
+                  class="text-[18px]"
+                />
+              </div>
+              <span class="text-[12px] font-[600] text-slate-600"
+                >粘贴 JSON</span
+              >
             </button>
             <button
-              class="flex items-center justify-center gap-1.5 rounded-[10px] border border-emerald-100 bg-emerald-50 py-2 text-[12px] font-[500] text-[#059669] active:bg-emerald-100"
+              class="flex flex-col items-center justify-center gap-1.5 rounded-[16px] border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50 py-3 shadow-[0_2px_10px_rgb(0,0,0,0.02)] transition-transform active:scale-[0.96]"
               @click="activePopup = 'ai'"
             >
-              <VbenIcon
-                icon="solar:magic-stick-2-outline"
-                class="text-[15px]"
-              />
-              AI 生成
+              <div
+                class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white shadow-sm"
+              >
+                <VbenIcon icon="solar:magic-stick-3-bold" class="text-[18px]" />
+              </div>
+              <span class="text-[12px] font-[600] text-emerald-700"
+                >AI 生成</span
+              >
             </button>
           </div>
+
+          <!-- Drafts List -->
           <div
             v-if="importedDrafts.length > 1"
-            class="mt-3 rounded-[12px] bg-gray-50 p-2.5"
+            class="mt-4 overflow-hidden rounded-[16px] bg-slate-50 ring-1 ring-slate-100/80"
           >
-            <div class="mb-2 text-[12px] font-[500] text-[#4b5563]">
-              已导入草稿 {{ importedDrafts.length }} 题
+            <div
+              class="flex items-center justify-between bg-slate-100/50 px-3 py-2"
+            >
+              <span class="text-[12px] font-[600] text-slate-500"
+                >已导入 {{ importedDrafts.length }} 道草稿题</span
+              >
             </div>
-            <div class="max-h-24 space-y-1.5 overflow-y-auto">
+            <div class="max-h-32 space-y-1.5 overflow-y-auto p-2">
               <div
                 v-for="(item, idx) in importedDrafts"
                 :key="`${item.content}-${idx}`"
-                class="flex items-center justify-between rounded-[8px] bg-white px-2 py-1.5"
+                class="flex items-center justify-between rounded-[12px] bg-white px-3 py-2 shadow-sm ring-1 ring-black/[0.02]"
               >
-                <div class="truncate pr-2 text-[12px] text-[#374151]">
-                  {{ idx + 1 }}. {{ item.content }}
+                <div
+                  class="truncate pr-3 text-[13px] font-medium text-slate-700"
+                >
+                  <span class="mr-1 text-slate-400">{{ idx + 1 }}.</span
+                  >{{ item.content }}
                 </div>
                 <button
-                  class="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-[11px] text-[#2563eb]"
+                  class="shrink-0 rounded-[8px] bg-blue-50 px-2.5 py-1 text-[11px] font-[600] text-blue-600 transition-colors active:bg-blue-100"
                   @click="applyDraft(idx)"
                 >
                   应用
@@ -376,17 +427,20 @@ function toggleAnswer(label: string): void {
           </div>
         </div>
 
-        <div class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm">
-          <div class="mb-2 text-[14px] font-[500] text-[#374151]">题型</div>
-          <div class="flex gap-2">
+        <!-- Question Type -->
+        <div
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+        >
+          <div class="mb-3 text-[15px] font-[700] text-slate-800">选择题型</div>
+          <div class="flex gap-2.5">
             <div
               v-for="t in questionTypes"
               :key="t"
-              class="cursor-pointer rounded-[8px] px-3 py-1.5 text-[13px] transition-colors"
+              class="flex-1 cursor-pointer rounded-[14px] py-2.5 text-center text-[14px] font-[600] transition-all"
               :class="
                 form.type === t
-                  ? 'bg-[#e6f7ff] font-[500] text-[#1890ff]'
-                  : 'bg-gray-50 text-[#6b7280]'
+                  ? 'bg-blue-500 text-white shadow-[0_2px_10px_rgba(59,130,246,0.3)]'
+                  : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
               "
               @click="
                 () => {
@@ -400,28 +454,34 @@ function toggleAnswer(label: string): void {
           </div>
         </div>
 
-        <div class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm">
-          <div class="mb-2 text-[14px] font-[500] text-[#374151]">题目内容</div>
-          <el-input
-            v-model="form.content"
-            type="textarea"
-            placeholder="请输入题目描述..."
-            :autosize="{ minRows: 3 }"
-            class="custom-el-textarea"
-          />
+        <!-- Question Content -->
+        <div
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+        >
+          <div class="mb-3 text-[15px] font-[700] text-slate-800">题目描述</div>
+          <div class="rounded-[16px] bg-slate-50 p-1">
+            <el-input
+              v-model="form.content"
+              type="textarea"
+              placeholder="请输入题目描述..."
+              :autosize="{ minRows: 4 }"
+              class="custom-edit-content-input"
+            />
+          </div>
         </div>
 
+        <!-- Options Section -->
         <div
           v-if="form.type !== '判断题'"
-          class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm"
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
         >
-          <div class="mb-3 flex items-center justify-between">
-            <div class="text-[14px] font-[500] text-[#374151]">选项设置</div>
+          <div class="mb-4 flex items-center justify-between">
+            <div class="text-[15px] font-[700] text-slate-800">选项设置</div>
             <div
-              class="flex cursor-pointer items-center gap-1 text-[13px] text-[#1890ff]"
+              class="flex cursor-pointer items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-[12px] font-[600] text-blue-600 transition-colors active:bg-blue-100"
               @click="addOption"
             >
-              <VbenIcon icon="mdi:plus" class="text-[16px]" />
+              <VbenIcon icon="solar:add-circle-bold" class="text-[14px]" />
               添加选项
             </div>
           </div>
@@ -431,118 +491,151 @@ function toggleAnswer(label: string): void {
               :key="index"
               class="flex items-center gap-3"
             >
+              <!-- Option Label / Answer Toggle -->
               <div
-                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-colors"
+                class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[12px] text-[15px] font-[700] transition-all"
                 :class="
                   form.answer.includes(opt.label)
-                    ? 'border-[#1890ff] bg-[#1890ff] text-[#ffffff]'
-                    : 'border-gray-200 bg-gray-50 text-[#6b7280]'
+                    ? 'bg-emerald-500 text-white shadow-[0_2px_10px_rgba(16,185,129,0.3)]'
+                    : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
                 "
                 @click="toggleAnswer(opt.label)"
               >
                 {{ opt.label }}
               </div>
-              <el-input
-                v-model="opt.value"
-                placeholder="请输入选项内容"
-                class="custom-el-input flex-1"
-              />
-              <VbenIcon
-                icon="mdi:close-circle-outline"
-                class="cursor-pointer text-[20px] text-[#9ca3af] hover:text-[#ef4444]"
+              <!-- Option Input -->
+              <div class="flex-1 rounded-[14px] bg-slate-50 px-3 py-1">
+                <el-input
+                  v-model="opt.value"
+                  placeholder="请输入选项内容"
+                  class="custom-option-input"
+                />
+              </div>
+              <!-- Delete Button -->
+              <div
+                class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500"
                 @click="removeOption(index)"
-              />
+              >
+                <VbenIcon
+                  icon="solar:trash-bin-trash-bold"
+                  class="text-[18px]"
+                />
+              </div>
             </div>
           </div>
-          <div class="mt-3 text-[12px] text-[#9ca3af]">
-            * 点击选项字母可将其设为正确答案
+          <div
+            class="mt-4 flex items-center gap-1.5 rounded-[10px] bg-emerald-50/50 p-2 text-[12px] font-medium text-emerald-500"
+          >
+            <VbenIcon
+              icon="solar:info-circle-bold-duotone"
+              class="text-[14px]"
+            />
+            点击左侧字母块可将其设为正确答案
           </div>
         </div>
 
-        <div v-else class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm">
-          <div class="mb-3 text-[14px] font-[500] text-[#374151]">答案设置</div>
+        <!-- True/False Section -->
+        <div
+          v-else
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+        >
+          <div class="mb-4 text-[15px] font-[700] text-slate-800">正确答案</div>
           <div class="flex gap-4">
             <div
-              class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] border py-3 transition-colors"
+              class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[16px] py-3.5 text-[15px] font-[700] transition-all"
               :class="
                 form.answer.includes('正确')
-                  ? 'border-[#10b981] bg-[#ecfdf5] text-[#10b981]'
-                  : 'border-gray-100 bg-gray-50 text-[#6b7280]'
+                  ? 'bg-emerald-500 text-white shadow-[0_2px_15px_rgba(16,185,129,0.3)]'
+                  : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
               "
               @click="form.answer = ['正确']"
             >
-              <VbenIcon icon="mdi:check" class="text-[18px]" />
+              <VbenIcon icon="solar:check-circle-bold" class="text-[20px]" />
               正确
             </div>
             <div
-              class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[12px] border py-3 transition-colors"
+              class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-[16px] py-3.5 text-[15px] font-[700] transition-all"
               :class="
                 form.answer.includes('错误')
-                  ? 'border-[#ef4444] bg-[#fef2f2] text-[#ef4444]'
-                  : 'border-gray-100 bg-gray-50 text-[#6b7280]'
+                  ? 'bg-red-500 text-white shadow-[0_2px_15px_rgba(239,68,68,0.3)]'
+                  : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
               "
               @click="form.answer = ['错误']"
             >
-              <VbenIcon icon="mdi:close" class="text-[18px]" />
+              <VbenIcon icon="solar:close-circle-bold" class="text-[20px]" />
               错误
             </div>
           </div>
         </div>
 
-        <div class="rounded-[16px] bg-[#ffffff] p-4 shadow-sm">
-          <div class="mb-2 text-[14px] font-[500] text-[#374151]">题目解析</div>
-          <el-input
-            v-model="form.analysis"
-            type="textarea"
-            placeholder="请输入答案解析..."
-            :autosize="{ minRows: 3 }"
-            class="custom-el-textarea"
-          />
+        <!-- Analysis Section -->
+        <div
+          class="rounded-[24px] bg-white/80 p-5 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+        >
+          <div class="mb-3 text-[15px] font-[700] text-slate-800">答案解析</div>
+          <div class="rounded-[16px] bg-slate-50 p-1">
+            <el-input
+              v-model="form.analysis"
+              type="textarea"
+              placeholder="请输入答案解析..."
+              :autosize="{ minRows: 4 }"
+              class="custom-edit-content-input"
+            />
+          </div>
         </div>
       </div>
     </main>
 
+    <!-- JSON Import Drawer -->
     <el-drawer
       :model-value="activePopup === 'json'"
       direction="btt"
-      size="65%"
+      size="70%"
       :with-header="false"
-      class="custom-drawer"
+      class="custom-drawer !bg-transparent"
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
+        class="flex h-full flex-col overflow-hidden rounded-t-[28px] bg-[#F2F2F7] shadow-[0_-10px_40px_rgba(0,0,0,0.1)]"
       >
-        <div
-          class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
-        >
-          <h3 class="text-[17px] font-[700] text-[#1f2937]">粘贴 JSON 导入</h3>
-          <VbenIcon
-            icon="mdi:close"
-            class="cursor-pointer text-[24px] text-[#9ca3af]"
+        <div class="flex w-full items-center justify-center pb-1 pt-3">
+          <div class="h-1.5 w-12 rounded-full bg-slate-300"></div>
+        </div>
+        <div class="flex shrink-0 items-center justify-between px-5 pb-3 pt-2">
+          <h3 class="text-[18px] font-[700] tracking-wide text-slate-800">
+            粘贴 JSON 导入
+          </h3>
+          <div
+            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-200/60 text-slate-500 transition-colors active:bg-slate-300/60"
             @click="activePopup = ''"
-          />
+          >
+            <VbenIcon icon="mdi:close" class="text-[16px]" />
+          </div>
         </div>
-        <div class="flex-1 space-y-3 overflow-y-auto p-4">
-          <el-input
-            v-model="jsonImportText"
-            type="textarea"
-            :autosize="{ minRows: 8 }"
-            :placeholder="jsonPlaceholder"
-            class="custom-el-textarea"
-          />
+        <div class="flex-1 overflow-y-auto px-4 pb-4">
+          <div
+            class="rounded-[20px] bg-white p-2 shadow-sm ring-1 ring-black/[0.03]"
+          >
+            <el-input
+              v-model="jsonImportText"
+              type="textarea"
+              :autosize="{ minRows: 12 }"
+              :placeholder="jsonPlaceholder"
+              class="custom-edit-content-input"
+            />
+          </div>
         </div>
         <div
-          class="flex items-center justify-end gap-2 border-t border-gray-100 p-4"
+          class="pb-safe flex items-center gap-3 bg-white px-5 py-4 shadow-[0_-5px_20px_rgba(0,0,0,0.02)]"
         >
           <button
-            class="rounded-[10px] border border-gray-200 px-4 py-2 text-[13px] text-[#6b7280]"
+            class="flex-1 rounded-[16px] bg-slate-100 py-3 text-[15px] font-[600] text-slate-600 transition-colors active:bg-slate-200"
             @click="activePopup = ''"
           >
             取消
           </button>
           <button
-            class="rounded-[10px] bg-[#1890ff] px-4 py-2 text-[13px] font-[500] text-white"
+            class="flex-1 rounded-[16px] bg-blue-500 py-3 text-[15px] font-[600] text-white shadow-[0_2px_10px_rgba(59,130,246,0.3)] transition-colors active:bg-blue-600"
             @click="confirmJsonImport"
           >
             导入并应用
@@ -551,61 +644,85 @@ function toggleAnswer(label: string): void {
       </div>
     </el-drawer>
 
+    <!-- AI Generate Drawer -->
     <el-drawer
       :model-value="activePopup === 'ai'"
       direction="btt"
-      size="58%"
+      size="60%"
       :with-header="false"
-      class="custom-drawer"
+      class="custom-drawer !bg-transparent"
       @update:model-value="activePopup = ''"
     >
       <div
-        class="flex h-full flex-col overflow-hidden rounded-t-[20px] bg-[#ffffff]"
+        class="flex h-full flex-col overflow-hidden rounded-t-[28px] bg-[#F2F2F7] shadow-[0_-10px_40px_rgba(0,0,0,0.1)]"
       >
-        <div
-          class="flex shrink-0 items-center justify-between border-b border-gray-100 p-4"
-        >
-          <h3 class="text-[17px] font-[700] text-[#1f2937]">AI 生成题目</h3>
-          <VbenIcon
-            icon="mdi:close"
-            class="cursor-pointer text-[24px] text-[#9ca3af]"
+        <div class="flex w-full items-center justify-center pb-1 pt-3">
+          <div class="h-1.5 w-12 rounded-full bg-slate-300"></div>
+        </div>
+        <div class="flex shrink-0 items-center justify-between px-5 pb-3 pt-2">
+          <h3
+            class="flex items-center gap-2 text-[18px] font-[700] tracking-wide text-slate-800"
+          >
+            <VbenIcon
+              icon="solar:magic-stick-3-bold"
+              class="text-[22px] text-emerald-500"
+            />
+            AI 生成题目
+          </h3>
+          <div
+            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-slate-200/60 text-slate-500 transition-colors active:bg-slate-300/60"
             @click="activePopup = ''"
-          />
-        </div>
-        <div class="flex-1 space-y-3 overflow-y-auto p-4">
-          <div>
-            <div class="mb-1 text-[13px] text-[#374151]">生成主题</div>
-            <el-input
-              v-model="aiTopic"
-              placeholder="例如：Vue3 响应式、JS 原型链、CSS 布局"
-              class="custom-el-input"
-            />
+          >
+            <VbenIcon icon="mdi:close" class="text-[16px]" />
           </div>
-          <div>
-            <div class="mb-1 text-[13px] text-[#374151]">生成数量</div>
-            <el-input-number
-              v-model="aiCount"
-              :min="1"
-              :max="10"
-              :step="1"
-              class="!w-full"
-            />
+        </div>
+        <div class="flex-1 space-y-4 overflow-y-auto px-4 pb-4">
+          <div
+            class="rounded-[20px] bg-white p-5 shadow-sm ring-1 ring-black/[0.03]"
+          >
+            <div class="mb-4">
+              <div class="mb-2 text-[14px] font-[600] text-slate-700">
+                生成主题
+              </div>
+              <el-input
+                v-model="aiTopic"
+                placeholder="例如：Vue3 响应式、JS 原型链、CSS 布局"
+                class="custom-drawer-input"
+              />
+            </div>
+            <div>
+              <div class="mb-2 text-[14px] font-[600] text-slate-700">
+                生成数量 (1-10)
+              </div>
+              <el-input-number
+                v-model="aiCount"
+                :min="1"
+                :max="10"
+                :step="1"
+                class="custom-number-input !w-full"
+              />
+            </div>
           </div>
         </div>
         <div
-          class="flex items-center justify-end gap-2 border-t border-gray-100 p-4"
+          class="pb-safe flex items-center gap-3 bg-white px-5 py-4 shadow-[0_-5px_20px_rgba(0,0,0,0.02)]"
         >
           <button
-            class="rounded-[10px] border border-gray-200 px-4 py-2 text-[13px] text-[#6b7280]"
+            class="flex-1 rounded-[16px] bg-slate-100 py-3 text-[15px] font-[600] text-slate-600 transition-colors active:bg-slate-200"
             @click="activePopup = ''"
           >
             取消
           </button>
           <button
-            class="rounded-[10px] bg-[#1890ff] px-4 py-2 text-[13px] font-[500] text-white disabled:opacity-50"
+            class="flex flex-1 items-center justify-center gap-2 rounded-[16px] bg-gradient-to-r from-emerald-400 to-teal-500 py-3 text-[15px] font-[600] text-white shadow-[0_2px_10px_rgba(16,185,129,0.3)] transition-all active:scale-[0.98] disabled:opacity-60 disabled:active:scale-100"
             :disabled="aiGenerating"
             @click="generateByAI"
           >
+            <VbenIcon
+              v-if="aiGenerating"
+              icon="line-md:loading-twotone-loop"
+              class="text-[20px]"
+            />
             {{ aiGenerating ? '生成中...' : '开始生成' }}
           </button>
         </div>
@@ -613,3 +730,56 @@ function toggleAnswer(label: string): void {
     </el-drawer>
   </div>
 </template>
+
+<style scoped>
+/* Textarea Override for Edit Form */
+:deep(.custom-edit-content-input .el-textarea__inner) {
+  padding: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #334155;
+  resize: none;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.custom-edit-content-input .el-textarea__inner::placeholder) {
+  color: #94a3b8;
+}
+
+/* Option Input Override */
+:deep(.custom-option-input .el-input__wrapper) {
+  padding: 0;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.custom-option-input .el-input__inner) {
+  font-size: 15px;
+  font-weight: 500;
+  color: #334155;
+}
+
+:deep(.custom-option-input .el-input__inner::placeholder) {
+  color: #94a3b8;
+}
+
+/* Drawer Input Override */
+:deep(.custom-drawer-input .el-input__wrapper) {
+  padding: 8px 16px;
+  background-color: #f8fafc !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+:deep(.custom-drawer-input .el-input__wrapper.is-focus) {
+  box-shadow: 0 0 0 1px #10b981 !important;
+}
+
+/* Number Input Override */
+:deep(.custom-number-input .el-input__wrapper) {
+  background-color: #f8fafc !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+</style>

@@ -23,26 +23,41 @@ function open(): void {
 
 <template>
   <div
-    class="rounded-xl border border-gray-100 bg-[#ffffff] p-4 transition active:scale-[0.98]"
+    class="group cursor-pointer rounded-[20px] bg-white p-4 shadow-[0_2px_15px_rgb(0,0,0,0.03)] ring-1 ring-black/[0.02] transition-all active:scale-[0.98] active:bg-slate-50/50"
     @click="open"
   >
-    <div class="mb-2 flex items-start justify-between">
-      <h3 class="line-clamp-1 text-[15px] font-[700] text-[#111827]">
+    <div class="mb-2.5 flex items-start justify-between gap-3">
+      <h3
+        class="line-clamp-1 text-[16px] font-[600] tracking-tight text-slate-800"
+      >
         {{ props.note.title }}
       </h3>
       <span
-        class="rounded-full bg-gray-50 px-2 py-0.5 text-[10px] text-[#9ca3af]"
+        class="shrink-0 rounded-full bg-slate-100/80 px-2.5 py-1 text-[11px] font-medium text-slate-500"
         >{{ props.note.date }}</span
       >
     </div>
-    <p class="mb-3 line-clamp-2 text-[13px] text-[#6b7280]">
+    <p class="mb-4 line-clamp-2 text-[13px] leading-relaxed text-slate-500">
       {{ props.note.content }}
     </p>
-    <div class="flex items-center justify-between border-t border-gray-50 pt-2">
-      <span class="rounded bg-blue-50 px-2 py-0.5 text-[10px] text-[#1890ff]">{{
-        props.note.tag
-      }}</span>
-      <span class="text-[10px] text-[#9ca3af]">{{ props.note.count }} 题</span>
+    <div class="flex items-center justify-between pt-1">
+      <div class="flex items-center gap-2">
+        <span
+          class="rounded-[8px] bg-blue-50/80 px-2.5 py-1 text-[11px] font-[600] text-blue-600"
+        >
+          {{ props.note.tag }}
+        </span>
+      </div>
+      <div
+        class="flex items-center gap-1 text-[12px] font-medium text-slate-400"
+      >
+        <span
+          class="flex items-center gap-1"
+          :class="props.note.count > 0 ? 'text-emerald-500' : ''"
+        >
+          {{ props.note.count }} 题
+        </span>
+      </div>
     </div>
   </div>
 </template>

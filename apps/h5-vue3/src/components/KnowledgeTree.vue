@@ -3,6 +3,63 @@ import { computed, nextTick, reactive, ref, watch, watchEffect } from 'vue';
 
 import VbenIcon from './VbenIcon.vue';
 
+defineOptions({ name: 'KnowledgeTree' });
+
+const props = withDefaults(
+  defineProps<{
+    defaultCollapsed?: boolean;
+    enableDrag?: boolean;
+    mode?: 'display' | 'manage' | 'select';
+    nodes: KnowledgeTreeNode[];
+  }>(),
+  { mode: 'select', defaultCollapsed: true, enableDrag: true },
+);
+
+const emit = defineEmits<{
+  (e: 'select', node: KnowledgeTreeNode): void;
+  (e: 'add', node: KnowledgeTreeNode): void;
+  (e: 'remove', node: KnowledgeTreeNode): void;
+  (e: 'toggle', node: KnowledgeTreeNode, open: boolean): void;
+  (e: 'clickItem', node: KnowledgeTreeNode): void;
+  (e: 'update:nodes', nodes: KnowledgeTreeNode[]): void;
+  (
+    e: 'move',
+    payload: {
+      dragId: IdType;
+      sourceIndex: number;
+      sourceParentId: IdType | null;
+      targetIndex: number;
+      targetParentId: IdType | null;
+    },
+  ): void;
+}>();
+
+defineSlots<{
+  actions(props: {
+    mode: 'display' | 'manage' | 'select';
+    node: KnowledgeTreeNode;
+  }): any;
+  icon(props: { node: KnowledgeTreeNode }): any;
+  subtitle(props: { node: KnowledgeTreeNode }): any;
+}>();
+
+// 简单的深拷贝，避免 structuredClone 遇到 Proxy 或特殊对象时报错
+function deepClone<T>(obj: T): T {
+  if (obj === null || typeof obj !== 'object') {
+    return obj;
+  }
+  if (Array.isArray(obj)) {
+    return obj.map((item) => deepClone(item)) as unknown as T;
+  }
+  const cloned: any = {};
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      cloned[key] = deepClone((obj as any)[key]);
+    }
+  }
+  return cloned;
+}
+
 type IdType = number | string;
 type DropMode = 'after' | 'before' | 'inside';
 
@@ -27,48 +84,20 @@ type FlatNode = {
   path: IdType[];
 };
 
-defineOptions({ name: 'KnowledgeTree' });
-
-const props = withDefaults(
-  defineProps<{
-    defaultCollapsed?: boolean;
-    enableDrag?: boolean;
-    mode?: 'display' | 'manage' | 'select';
-    nodes: KnowledgeTreeNode[];
-  }>(),
-  { mode: 'select', defaultCollapsed: true, enableDrag: true },
-);
-
-const emit = defineEmits<{
-  (e: 'select', node: KnowledgeTreeNode): void;
-  (e: 'add', node: KnowledgeTreeNode): void;
-  (e: 'remove', node: KnowledgeTreeNode): void;
-  (e: 'toggle', node: KnowledgeTreeNode, open: boolean): void;
-  (e: 'clickItem', node: KnowledgeTreeNode): void;
-  (
-    e: 'move',
-    payload: {
-      dragId: IdType;
-      sourceIndex: number;
-      sourceParentId: IdType | null;
-      targetIndex: number;
-      targetParentId: IdType | null;
-    },
-  ): void;
-}>();
-
-defineSlots<{
-  actions(props: {
-    mode: 'display' | 'manage' | 'select';
-    node: KnowledgeTreeNode;
-  }): any;
-  icon(props: { node: KnowledgeTreeNode }): any;
-  subtitle(props: { node: KnowledgeTreeNode }): any;
-}>();
-
 const openMap = reactive<Record<IdType, boolean>>({});
 const blockToggle = ref(false);
 const nodeRefs = reactive<Record<string, HTMLElement | null>>({});
+
+// 内部维护一份数据的深拷贝
+const localNodes = ref<KnowledgeTreeNode[]>([]);
+
+watch(
+  () => props.nodes,
+  (newVal) => {
+    localNodes.value = deepClone(newVal);
+  },
+  { immediate: true, deep: true },
+);
 
 const dragContext = reactive<{
   draggingId: IdType | null;
@@ -86,7 +115,7 @@ const dragContext = reactive<{
 
 // 初始化展开状态
 watchEffect(() => {
-  const stack: KnowledgeTreeNode[] = [...props.nodes];
+  const stack: KnowledgeTreeNode[] = [...localNodes.value];
   while (stack.length > 0) {
     const n = stack.pop()!;
     if (openMap[n.id] === undefined) {
@@ -130,7 +159,7 @@ const flatNodes = computed<FlatNode[]>(() => {
     });
   };
 
-  traverse(props.nodes, null, 0, []);
+  traverse(localNodes.value, null, 0, []);
   return result;
 });
 
@@ -220,7 +249,7 @@ function playFlip(firstRects: Record<string, DOMRect>): void {
 }
 
 function onDragStart(flatNode: FlatNode, event: DragEvent): void {
-  if (props.mode !== 'manage' || !props.enableDrag) return;
+  if (!props.enableDrag) return;
   dragContext.draggingId = flatNode.id;
   dragContext.hoverId = null;
   dragContext.sourceIndex = flatNode.index;
@@ -231,7 +260,7 @@ function onDragStart(flatNode: FlatNode, event: DragEvent): void {
 }
 
 function onDragOver(flatNode: FlatNode, event: DragEvent): void {
-  if (props.mode !== 'manage' || !props.enableDrag) return;
+  if (!props.enableDrag) return;
   if (dragContext.draggingId === null || dragContext.draggingId === flatNode.id)
     return;
 
@@ -254,8 +283,34 @@ function onDragOver(flatNode: FlatNode, event: DragEvent): void {
   dragContext.hoverId = flatNode.id;
 }
 
+// 内部帮助函数：根据 ID 查找节点及其父节点引用
+function findNodeWithParent(
+  nodes: KnowledgeTreeNode[],
+  id: IdType,
+  // eslint-disable-next-line unused-imports/no-unused-vars
+  parent: KnowledgeTreeNode | null = null,
+  // eslint-disable-next-line unused-imports/no-unused-vars
+  index = -1,
+): null | {
+  index: number;
+  node: KnowledgeTreeNode;
+  parentList: KnowledgeTreeNode[];
+} {
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i]!;
+    if (node.id === id) {
+      return { node, parentList: nodes, index: i };
+    }
+    if (node.children && node.children.length > 0) {
+      const result = findNodeWithParent(node.children, id, node, i);
+      if (result) return result;
+    }
+  }
+  return null;
+}
+
 function onDrop(flatNode: FlatNode, event: DragEvent): void {
-  if (props.mode !== 'manage' || !props.enableDrag) return;
+  if (!props.enableDrag) return;
   event.preventDefault();
   event.stopPropagation();
   if (
@@ -268,30 +323,65 @@ function onDrop(flatNode: FlatNode, event: DragEvent): void {
       return;
     }
 
-    if (dragContext.hoverMode === 'inside') {
-      const targetChildrenLength = flatNode.node.children?.length ?? 0;
-      emit('move', {
-        dragId: dragContext.draggingId,
-        sourceParentId: dragContext.sourceParentId,
-        sourceIndex: dragContext.sourceIndex,
-        targetParentId: flatNode.id,
-        targetIndex: targetChildrenLength,
-      });
-      // 自动展开目标节点
-      if (!openMap[flatNode.id]) {
-        openMap[flatNode.id] = true;
-      }
-    } else {
-      const targetIndex =
-        dragContext.hoverMode === 'after' ? flatNode.index + 1 : flatNode.index;
+    const dragId = dragContext.draggingId;
+    const sourceData = findNodeWithParent(localNodes.value, dragId);
 
-      emit('move', {
-        dragId: dragContext.draggingId,
-        sourceParentId: dragContext.sourceParentId,
-        sourceIndex: dragContext.sourceIndex,
-        targetParentId: flatNode.parentId,
-        targetIndex,
-      });
+    if (sourceData) {
+      // 1. 从原位置移除节点
+      const {
+        node: dragNode,
+        parentList: sourceList,
+        index: sIndex,
+      } = sourceData;
+      sourceList.splice(sIndex, 1);
+
+      let payload = null;
+
+      // 2. 插入到新位置
+      if (dragContext.hoverMode === 'inside') {
+        const targetData = findNodeWithParent(localNodes.value, flatNode.id);
+        if (targetData) {
+          const targetNode = targetData.node;
+          if (!targetNode.children) targetNode.children = [];
+          targetNode.children.push(dragNode);
+
+          payload = {
+            dragId,
+            sourceParentId: dragContext.sourceParentId,
+            sourceIndex: dragContext.sourceIndex,
+            targetParentId: flatNode.id,
+            targetIndex: targetNode.children.length - 1,
+          };
+        }
+        // 自动展开目标节点
+        if (!openMap[flatNode.id]) {
+          openMap[flatNode.id] = true;
+        }
+      } else {
+        const targetData = findNodeWithParent(localNodes.value, flatNode.id);
+        if (targetData) {
+          const { parentList: targetList, index: tIndex } = targetData;
+          const insertIndex =
+            dragContext.hoverMode === 'after' ? tIndex + 1 : tIndex;
+          targetList.splice(insertIndex, 0, dragNode);
+
+          payload = {
+            dragId,
+            sourceParentId: dragContext.sourceParentId,
+            sourceIndex: dragContext.sourceIndex,
+            targetParentId: flatNode.parentId,
+            targetIndex: insertIndex,
+          };
+        }
+      }
+
+      // 发出带有新树的数据，供外部同步
+      emit('update:nodes', localNodes.value);
+
+      // 保持兼容旧的 move 事件
+      if (payload) {
+        emit('move', payload);
+      }
     }
   }
   resetDragContext();
@@ -318,7 +408,7 @@ function resetDragContext() {
       v-for="fNode in flatNodes"
       :key="fNode.id"
       :ref="(el) => setNodeRef(fNode.id, el)"
-      :draggable="props.mode === 'manage' && props.enableDrag"
+      :draggable="props.enableDrag"
       @dragstart="onDragStart(fNode, $event)"
       @dragend="onDragEnd"
       :style="{ paddingLeft: `${fNode.level * 24}px` }"

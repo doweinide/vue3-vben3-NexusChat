@@ -3,8 +3,12 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { storeToRefs } from 'pinia';
 
+import ModernHeader from '../../components/ModernHeader.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
+import { useTreeDataStore } from '../../stores/knowledge';
+import { useNoteDataStore } from '../../stores/note';
 
 const router = useRouter();
 const route = useRoute();
@@ -20,33 +24,13 @@ const initialTitle = ref('');
 const initialContent = ref('');
 const initialTagId = ref<number | string>('');
 
-// TODO: 转移到 store
-const tree = ref([
-  {
-    id: 1,
-    title: '前端基础',
-    children: [
-      { id: 11, title: 'HTML5', children: [] },
-      { id: 12, title: 'CSS3', children: [] },
-    ],
-  },
-  {
-    id: 2,
-    title: 'JavaScript',
-    children: [
-      { id: 21, title: 'ES6+', children: [] },
-      { id: 22, title: '原型与继承', children: [] },
-    ],
-  },
-]);
+const treeDataStore = useTreeDataStore();
+const { tree } = storeToRefs(treeDataStore);
+
+const noteDataStore = useNoteDataStore();
+const { editQuestions: questions } = storeToRefs(noteDataStore);
 
 const questionsExpanded = ref(true);
-
-// TODO: 转移到 store
-const questions = ref([
-  { id: 1, type: '单选', content: 'Vue3 中实现响应式的核心 API 是什么？' },
-  { id: 2, type: '多选', content: '以下哪些是 ES6 的新特性？' },
-]);
 
 if (isEdit.value) {
   // mock load data
@@ -119,130 +103,169 @@ function aiGenerateQuestion(): void {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col bg-[#f9fafb]">
-    <header
-      class="flex h-12 shrink-0 items-center justify-between border-b border-gray-100 bg-[#ffffff] px-4 shadow-sm"
+  <div class="relative flex h-full flex-col bg-[#F2F2F7] font-sans">
+    <!-- Top Background Decoration -->
+    <div
+      class="pointer-events-none absolute left-0 right-0 top-0 h-[200px] overflow-hidden"
     >
-      <VbenIcon
-        icon="mdi:arrow-left"
-        class="cursor-pointer text-[24px] text-[#4b5563]"
-        @click="back"
-      />
-      <h1 class="text-[18px] font-[700] text-[#1f2937]">
-        {{ isEdit ? '编辑笔记' : '新建笔记' }}
-      </h1>
-      <span
-        class="cursor-pointer text-[15px] font-[500] text-[#1890ff]"
-        @click="saveNote"
-      >
-        保存
-      </span>
-    </header>
-
-    <main class="flex flex-1 flex-col space-y-4 overflow-y-auto p-4 pb-8">
       <div
-        class="rounded-[12px] border border-gray-100 bg-[#ffffff] p-2 shadow-sm"
+        class="absolute -left-1/4 -top-1/4 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-blue-300/30 to-purple-300/30 blur-[60px]"
+      ></div>
+      <div
+        class="absolute -right-1/4 top-0 h-[250px] w-[250px] rounded-full bg-gradient-to-bl from-emerald-300/20 to-teal-300/20 blur-[50px]"
+      ></div>
+      <div
+        class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#F2F2F7] to-transparent"
+      ></div>
+    </div>
+
+    <!-- Modern Header -->
+    <ModernHeader :title="isEdit ? '编辑笔记' : '新建笔记'" @back="back">
+      <template #right>
+        <div
+          class="flex h-8 cursor-pointer items-center justify-center rounded-full bg-blue-500/90 px-3 text-[13px] font-[600] text-white shadow-sm ring-1 ring-black/[0.03] backdrop-blur-md transition-colors active:bg-blue-600"
+          @click="saveNote"
+        >
+          保存
+        </div>
+      </template>
+    </ModernHeader>
+
+    <main
+      class="relative z-10 flex flex-1 flex-col space-y-4 overflow-y-auto p-4 pb-8"
+    >
+      <!-- Title Input -->
+      <div
+        class="overflow-hidden rounded-[20px] bg-white/80 p-1 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
       >
         <el-input
           v-model="editTitle"
           placeholder="请输入笔记标题"
-          class="custom-el-input border-none !bg-transparent"
+          class="custom-edit-title-input"
         />
       </div>
 
+      <!-- Tag Select -->
       <div
-        class="flex items-center justify-between rounded-[12px] border border-gray-100 bg-[#ffffff] p-3 shadow-sm"
+        class="flex items-center justify-between rounded-[20px] bg-white/80 p-4 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
       >
-        <span class="text-[14px] text-[#1f2937]">关联知识点</span>
+        <div class="flex items-center gap-2">
+          <div
+            class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-500"
+          >
+            <VbenIcon
+              icon="solar:branching-paths-up-bold-duotone"
+              class="text-[16px]"
+            />
+          </div>
+          <span class="text-[15px] font-[600] text-slate-700">关联知识点</span>
+        </div>
         <el-tree-select
           v-model="editTagId"
           :data="tree"
           :props="{ label: 'title', value: 'id' }"
           placeholder="请选择"
           filterable
-          class="w-[180px]"
+          class="custom-tree-select w-[160px]"
         />
       </div>
 
+      <!-- Content Textarea -->
       <div
-        class="flex min-h-[200px] flex-col rounded-[12px] border border-gray-100 bg-[#ffffff] p-2 shadow-sm"
+        class="flex min-h-[240px] flex-col overflow-hidden rounded-[24px] bg-white/80 p-2 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
       >
         <el-input
           v-model="editContent"
           type="textarea"
-          class="custom-el-textarea flex-1"
+          class="custom-edit-content-input flex-1"
           placeholder="在此输入笔记内容..."
-          :autosize="{ minRows: 8 }"
+          :autosize="{ minRows: 10 }"
         />
       </div>
 
-      <!-- 关联题目区域 -->
+      <!-- Questions Section -->
       <div
-        class="overflow-hidden rounded-[16px] border border-gray-100 bg-[#ffffff] shadow-sm"
+        class="overflow-hidden rounded-[24px] bg-white/80 shadow-[0_2px_15px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
       >
         <div
-          class="flex cursor-pointer items-center justify-between p-4 transition-colors active:bg-gray-50"
+          class="flex cursor-pointer items-center justify-between p-4 transition-colors active:bg-slate-50/50"
           @click="toggleQuestions"
         >
-          <div class="flex items-center gap-2">
-            <VbenIcon
-              icon="mdi:format-list-checks"
-              class="text-[20px] text-[#3b82f6]"
-            />
-            <h3 class="text-[16px] font-[700] text-[#1f2937]">
-              关联题目 ({{ questions.length }})
+          <div class="flex items-center gap-2.5">
+            <div
+              class="flex h-8 w-8 items-center justify-center rounded-[10px] bg-indigo-50 text-indigo-500"
+            >
+              <VbenIcon
+                icon="solar:clipboard-list-bold-duotone"
+                class="text-[18px]"
+              />
+            </div>
+            <h3 class="text-[16px] font-[700] text-slate-800">
+              关联题目
+              <span
+                class="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[13px] font-[600] text-indigo-500"
+                >{{ questions.length }}</span
+              >
             </h3>
           </div>
           <VbenIcon
-            icon="mdi:chevron-down"
-            class="text-[24px] text-[#9ca3af] transition-transform duration-300"
+            icon="solar:alt-arrow-down-outline"
+            class="text-[20px] text-slate-400 transition-transform duration-300"
             :class="questionsExpanded ? 'rotate-180' : ''"
           />
         </div>
 
-        <div v-show="questionsExpanded" class="border-t border-gray-50 p-4">
-          <div class="mb-4 space-y-3">
+        <div
+          v-show="questionsExpanded"
+          class="border-t border-slate-100/60 p-4"
+        >
+          <div class="mb-5 space-y-3">
             <div
               v-for="(q, idx) in questions"
               :key="q.id"
-              class="flex gap-3 rounded-[12px] bg-gray-50 p-3"
+              class="flex items-start gap-3 rounded-[16px] bg-slate-50/50 p-3 ring-1 ring-slate-100/80"
             >
-              <span class="shrink-0 text-[14px] font-[700] text-[#3b82f6]"
+              <span
+                class="mt-0.5 shrink-0 text-[14px] font-[800] text-indigo-500"
                 >{{ idx + 1 }}.</span
               >
-              <div>
+              <div class="flex-1 leading-relaxed">
                 <span
-                  class="mr-2 rounded bg-[#e0f2fe] px-1.5 py-0.5 align-middle text-[10px] text-[#3b82f6]"
+                  class="mr-2 rounded-[6px] bg-indigo-100/50 px-1.5 py-0.5 align-text-bottom text-[10px] font-[600] text-indigo-600"
                   >{{ q.type }}</span
                 >
-                <span class="text-[13px] text-[#374151]">{{ q.content }}</span>
+                <span class="text-[14px] text-slate-700">{{ q.content }}</span>
               </div>
             </div>
 
             <div
               v-if="questions.length === 0"
-              class="py-4 text-center text-[13px] text-[#9ca3af]"
+              class="flex flex-col items-center justify-center py-6 text-slate-400"
             >
-              暂无关联题目，快去生成吧
+              <VbenIcon
+                icon="solar:box-minimalistic-line-duotone"
+                class="mb-2 text-[32px] opacity-50"
+              />
+              <span class="text-[13px]">暂无关联题目，快去生成吧</span>
             </div>
           </div>
 
           <div class="flex gap-3">
             <button
-              class="flex flex-1 items-center justify-center gap-2 rounded-[12px] border border-gray-200 bg-[#ffffff] py-2 text-[13px] font-[500] text-[#4b5563] shadow-sm transition-colors active:bg-gray-50"
+              class="flex flex-1 items-center justify-center gap-2 rounded-[14px] border border-slate-200 bg-white py-2.5 text-[14px] font-[600] text-slate-600 shadow-sm transition-transform active:scale-[0.98] active:bg-slate-50"
               @click="manualAddQuestion"
             >
-              <VbenIcon icon="mdi:pencil-outline" class="text-[16px]" />
+              <VbenIcon
+                icon="solar:pen-new-square-bold-duotone"
+                class="text-[18px]"
+              />
               手动添加
             </button>
             <button
-              class="flex flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#1890ff] py-2 text-[13px] font-[500] text-[#ffffff] shadow-sm transition-colors active:bg-blue-600"
+              class="flex flex-1 items-center justify-center gap-2 rounded-[14px] bg-gradient-to-r from-blue-500 to-indigo-500 py-2.5 text-[14px] font-[600] text-white shadow-[0_2px_15px_rgba(79,70,229,0.3)] transition-transform active:scale-[0.98] active:opacity-90"
               @click="aiGenerateQuestion"
             >
-              <VbenIcon
-                icon="solar:magic-stick-2-outline"
-                class="text-[16px]"
-              />
+              <VbenIcon icon="solar:magic-stick-3-bold" class="text-[18px]" />
               AI 生成
             </button>
           </div>
@@ -251,3 +274,51 @@ function aiGenerateQuestion(): void {
     </main>
   </div>
 </template>
+
+<style scoped>
+/* Title Input Override */
+:deep(.custom-edit-title-input .el-input__wrapper) {
+  padding: 8px 12px;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.custom-edit-title-input .el-input__inner) {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+:deep(.custom-edit-title-input .el-input__inner::placeholder) {
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+/* Tree Select Override */
+:deep(.custom-tree-select .el-input__wrapper) {
+  background-color: #f8fafc !important;
+  border-radius: 10px;
+  box-shadow: none !important;
+}
+
+:deep(.custom-tree-select .el-input__inner) {
+  font-weight: 600;
+  color: #334155;
+  text-align: right;
+}
+
+/* Content Textarea Override */
+:deep(.custom-edit-content-input .el-textarea__inner) {
+  padding: 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #334155;
+  resize: none;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+:deep(.custom-edit-content-input .el-textarea__inner::placeholder) {
+  color: #94a3b8;
+}
+</style>

@@ -6,24 +6,16 @@ import { useRouter } from 'vue-router';
 
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
+import { storeToRefs } from 'pinia';
+
 import VbenIcon from '../../../components/VbenIcon.vue';
+import { useStatisticsDataStore } from '../../../stores/center';
 
 const router = useRouter();
 
-// TODO: 转移到 store
-const overviewStats = ref({
-  totalQuestions: 128,
-  correctRate: '85%',
-  studyDays: 12,
-  todayQuestions: 15,
-});
-
-// TODO: 转移到 store
-const weakPoints = ref([
-  { id: 1, name: '闭包与作用域', errorRate: '65%' },
-  { id: 2, name: 'Vue3 响应式', errorRate: '50%' },
-  { id: 3, name: 'Flexbox 布局', errorRate: '45%' },
-]);
+const statisticsDataStore = useStatisticsDataStore();
+const { overviewStats, weakPoints, chartData } =
+  storeToRefs(statisticsDataStore);
 
 const radarChartRef = ref<EchartsUIType>();
 const { renderEcharts: renderRadar } = useEcharts(radarChartRef);
@@ -35,14 +27,7 @@ onMounted(() => {
   // 知识点掌握度（雷达图）
   renderRadar({
     radar: {
-      indicator: [
-        { name: '前端基础', max: 100 },
-        { name: 'JavaScript', max: 100 },
-        { name: 'Vue.js', max: 100 },
-        { name: 'CSS3', max: 100 },
-        { name: '计算机网络', max: 100 },
-        { name: '工程化', max: 100 },
-      ],
+      indicator: chartData.value.radar.indicator,
       radius: '55%',
       center: ['50%', '55%'],
       splitArea: {
@@ -60,19 +45,7 @@ onMounted(() => {
         fontSize: 10,
       },
     },
-    series: [
-      {
-        type: 'radar',
-        data: [
-          {
-            value: [90, 75, 60, 85, 45, 70],
-            name: '掌握度',
-            itemStyle: { color: '#1890ff' },
-            areaStyle: { color: 'rgba(24, 144, 255, 0.3)' },
-          },
-        ],
-      },
-    ],
+    series: chartData.value.radar.series,
     tooltip: {
       trigger: 'item',
     },
@@ -90,7 +63,7 @@ onMounted(() => {
     xAxis: {
       type: 'category',
       boundaryGap: false,
-      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+      data: chartData.value.line.xAxis.data,
       axisLabel: { color: '#9ca3af', fontSize: 10 },
       axisLine: { lineStyle: { color: '#f3f4f6' } },
     },
@@ -101,8 +74,7 @@ onMounted(() => {
     },
     series: [
       {
-        data: [15, 25, 10, 30, 45, 20, 15],
-        type: 'line',
+        ...chartData.value.line.series[0],
         smooth: true,
         itemStyle: { color: '#10b981' },
         areaStyle: {

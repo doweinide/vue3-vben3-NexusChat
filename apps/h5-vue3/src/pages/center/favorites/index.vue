@@ -11,57 +11,15 @@ import {
   ElSelect,
   ElTag,
 } from 'element-plus';
+import { storeToRefs } from 'pinia';
 
 import VbenIcon from '../../../components/VbenIcon.vue';
+import { useActivityDataStore } from '../../../stores/center';
 
 const router = useRouter();
 
-interface FavoriteItem {
-  id: number;
-  subject: string;
-  title: string;
-  desc: string;
-  date: string;
-}
-
-// TODO: 转移到 store
-const favoriteItems = ref<FavoriteItem[]>([
-  {
-    id: 1,
-    subject: 'JavaScript',
-    title: 'Vue3 响应式原理解析',
-    desc: 'Vue3 使用 Proxy 来实现响应式，解决了 Vue2 中 Object.defineProperty 的一些局限性，例如无法监听数组下标变化等。',
-    date: '2026-03-10',
-  },
-  {
-    id: 2,
-    subject: 'CSS',
-    title: 'Flexbox 布局完全指南',
-    desc: 'Flexbox 是一种一维布局模型，可以轻松实现各种复杂的页面布局，包括垂直居中、等分布局等。',
-    date: '2026-03-08',
-  },
-  {
-    id: 3,
-    subject: 'Browser',
-    title: '浏览器渲染原理',
-    desc: '从输入 URL 到页面展示，经历了 DNS 解析、TCP 连接、HTTP 请求、解析 HTML/CSS、构建 DOM/Render 树、布局、绘制等过程。',
-    date: '2026-03-05',
-  },
-  {
-    id: 4,
-    subject: 'Vue3',
-    title: 'Composition API 最佳实践',
-    desc: '在 Vue3 中如何优雅地使用 Composition API 进行逻辑复用。',
-    date: '2026-03-04',
-  },
-  {
-    id: 5,
-    subject: '工程化',
-    title: 'Vite 配置指南',
-    desc: 'Vite 常用配置项解析及性能优化建议。',
-    date: '2026-03-01',
-  },
-]);
+const activityDataStore = useActivityDataStore();
+const { favoriteItems } = storeToRefs(activityDataStore);
 
 const searchQuery = ref('');
 const sortBy = ref('dateDesc');

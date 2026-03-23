@@ -2,71 +2,23 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { ElButton, ElInput, ElOption, ElSelect, ElTag } from 'element-plus';
+import { ElInput, ElOption, ElSelect } from 'element-plus';
+import { storeToRefs } from 'pinia';
 
+import ModernHeader from '../../../components/ModernHeader.vue';
 import Pagination from '../../../components/Pagination.vue';
 import VbenIcon from '../../../components/VbenIcon.vue';
+import { useActivityDataStore } from '../../../stores/center';
 
 const router = useRouter();
 
-interface WrongQuestion {
-  id: number;
-  subject: string;
-  date: string;
-  question: string;
-  wrongAnswer: string;
-}
-
-// TODO: 转移到 store
-const wrongQuestions = ref<WrongQuestion[]>([
-  {
-    id: 1,
-    subject: '前端基础',
-    date: '2026-03-17',
-    question: 'HTML5 中哪个标签用于定义导航链接？',
-    wrongAnswer: 'B',
-  },
-  {
-    id: 2,
-    subject: 'JavaScript',
-    date: '2026-03-16',
-    question: 'ES6 中用于声明常量的关键字是？',
-    wrongAnswer: 'A',
-  },
-  {
-    id: 3,
-    subject: 'Vue3',
-    date: '2026-03-15',
-    question: 'Vue3 中用于创建响应式对象的 API 是？',
-    wrongAnswer: 'C',
-  },
-  {
-    id: 4,
-    subject: 'CSS3',
-    date: '2026-03-14',
-    question: 'CSS3 中用于实现弹性布局的属性是？',
-    wrongAnswer: 'D',
-  },
-  {
-    id: 5,
-    subject: '前端基础',
-    date: '2026-03-13',
-    question: '以下哪个不是块级元素？',
-    wrongAnswer: 'C',
-  },
-  {
-    id: 6,
-    subject: 'JavaScript',
-    date: '2026-03-12',
-    question: '闭包的缺点是什么？',
-    wrongAnswer: 'B',
-  },
-]);
+const activityDataStore = useActivityDataStore();
+const { wrongQuestions } = storeToRefs(activityDataStore);
 
 const searchQuery = ref('');
 const sortBy = ref('dateDesc');
 const currentPage = ref(1);
-const pageSize = ref(4);
+const pageSize = ref(10);
 
 const filteredAndSortedList = computed(() => {
   const list = wrongQuestions.value.filter((item) =>
@@ -111,29 +63,31 @@ function handleReview(id: number): void {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col bg-[#f9fafb]">
-    <header
-      class="flex h-12 shrink-0 items-center justify-between border-b border-gray-100 bg-white px-4 shadow-sm"
+  <div class="relative flex h-full flex-col bg-[#F2F2F7] font-sans">
+    <!-- Top Background Decoration -->
+    <div
+      class="pointer-events-none absolute left-0 right-0 top-0 h-[200px] overflow-hidden"
     >
       <div
-        class="flex h-12 w-12 items-center justify-start"
-        @click="handleBack"
-      >
-        <VbenIcon
-          icon="mdi:arrow-left"
-          class="cursor-pointer text-[24px] text-[#4b5563]"
-        />
-      </div>
-      <h1 class="text-[18px] font-bold text-[#1f2937]">错题本</h1>
-      <div class="w-12"></div>
-    </header>
+        class="absolute -left-1/4 -top-1/4 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-red-300/30 to-orange-300/30 blur-[60px]"
+      ></div>
+      <div
+        class="absolute -right-1/4 top-0 h-[250px] w-[250px] rounded-full bg-gradient-to-bl from-rose-300/20 to-pink-300/20 blur-[50px]"
+      ></div>
+      <div
+        class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#F2F2F7] to-transparent"
+      ></div>
+    </div>
 
-    <div class="shrink-0 bg-white p-4 shadow-sm">
+    <!-- Modern Header -->
+    <ModernHeader title="错题本" @back="handleBack" />
+
+    <div class="relative z-10 shrink-0 px-4 pt-1">
       <div class="mb-3 flex gap-2">
         <ElInput
           v-model="searchQuery"
-          placeholder="搜索题目内容"
-          class="flex-1"
+          placeholder="搜索题目"
+          class="flex-1 !rounded-[20px]"
           clearable
           @input="handleSearch"
         >
@@ -141,64 +95,98 @@ function handleReview(id: number): void {
             <VbenIcon icon="mdi:magnify" class="text-[#9ca3af]" />
           </template>
         </ElInput>
-        <ElSelect v-model="sortBy" class="w-[100px]" @change="handleSearch">
+        <ElSelect
+          v-model="sortBy"
+          class="w-[90px] !rounded-[20px]"
+          @change="handleSearch"
+        >
           <ElOption label="最新" value="dateDesc" />
           <ElOption label="最旧" value="dateAsc" />
         </ElSelect>
       </div>
     </div>
 
-    <main class="flex-1 overflow-y-auto p-4">
+    <main class="pb-safe relative z-10 flex-1 overflow-y-auto px-4">
       <div class="space-y-3">
         <div
           v-for="item in paginatedList"
           :key="item.id"
-          class="rounded-[16px] border border-gray-100 bg-white p-4 shadow-sm transition-all active:scale-95"
+          class="group relative overflow-hidden rounded-[16px] bg-white p-4 shadow-[0_4px_16px_rgba(0,0,0,0.03)] ring-1 ring-slate-100/80 transition-all active:scale-[0.98]"
         >
-          <div class="mb-2 flex items-center justify-between">
-            <ElTag type="danger" size="small" effect="light" round>
-              {{ item.subject }}
-            </ElTag>
-            <span class="text-[12px] text-[#9ca3af]">{{ item.date }}</span>
+          <!-- 侧边装饰条 -->
+          <div
+            class="absolute bottom-0 left-0 top-0 w-1 bg-gradient-to-b from-blue-400 to-indigo-500 opacity-80"
+          ></div>
+
+          <!-- 顶部：科目与日期 -->
+          <div class="mb-2.5 flex items-center justify-between pl-1">
+            <div class="flex items-center gap-1.5">
+              <VbenIcon
+                icon="solar:bookmark-circle-bold-duotone"
+                class="text-[14px] text-indigo-500"
+              />
+              <span class="text-[12px] font-bold text-slate-600">{{
+                item.subject
+              }}</span>
+            </div>
+            <span class="text-[11px] font-medium text-slate-400">{{
+              item.date
+            }}</span>
           </div>
+
+          <!-- 题干 -->
           <h4
-            class="mb-3 text-[15px] font-medium leading-relaxed text-[#374151]"
+            class="mb-3 line-clamp-2 pl-1 text-[14px] font-bold leading-relaxed text-slate-800"
           >
             {{ item.question }}
           </h4>
-          <div
-            class="flex items-center justify-between border-t border-gray-50 pt-3"
-          >
-            <span class="text-[13px] text-[#ef4444]">
-              错误选项: <span class="font-bold">{{ item.wrongAnswer }}</span>
-            </span>
-            <ElButton
-              type="primary"
-              link
-              size="small"
+
+          <!-- 底部：错选项与操作按钮 -->
+          <div class="mt-auto flex items-center justify-between pl-1 pt-1">
+            <div
+              class="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-100/50"
+            >
+              <span class="text-[11px] font-medium text-slate-400">错选</span>
+              <span
+                class="flex h-5 items-center justify-center rounded-md bg-white px-2 text-[12px] font-bold text-red-500 shadow-sm ring-1 ring-red-100"
+              >
+                {{ item.wrongAnswer }}
+              </span>
+            </div>
+            <button
+              class="flex h-8 items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 text-[12px] font-bold text-white shadow-md shadow-blue-500/20 transition-all active:scale-95 active:bg-blue-700"
               @click="handleReview(item.id)"
             >
+              <VbenIcon icon="solar:pen-new-round-bold" class="text-[13px]" />
               去复习
-            </ElButton>
+            </button>
           </div>
         </div>
       </div>
 
       <div
         v-if="paginatedList.length === 0"
-        class="flex flex-col items-center justify-center py-20 text-[#9ca3af]"
+        class="flex flex-col items-center justify-center py-20"
       >
-        <VbenIcon icon="mdi:book-open-page-variant" class="mb-2 text-[48px]" />
-        <span class="text-[14px]">暂无错题记录</span>
+        <div
+          class="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-slate-300"
+        >
+          <VbenIcon icon="solar:ghost-smile-bold-duotone" class="text-[40px]" />
+        </div>
+        <span class="text-[14px] font-medium text-slate-400"
+          >太棒了，暂无错题记录</span
+        >
       </div>
 
-      <Pagination
-        v-if="filteredAndSortedList.length > 0"
-        v-model:current-page="currentPage"
-        :total="filteredAndSortedList.length"
-        :page-size="pageSize"
-        @change="handlePageChange"
-      />
+      <div class="pb-8 pt-4">
+        <Pagination
+          v-if="filteredAndSortedList.length > 0"
+          v-model:current-page="currentPage"
+          :total="filteredAndSortedList.length"
+          :page-size="pageSize"
+          @change="handlePageChange"
+        />
+      </div>
     </main>
   </div>
 </template>

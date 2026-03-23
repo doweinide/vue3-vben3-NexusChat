@@ -22,6 +22,6 @@ const activeTab = computed(() => {
 <template>
   <div class="relative flex h-full flex-col overflow-hidden">
     <router-view />
-    <BottomTabBar v-if="showTabBar" :active="activeTab" />
+    <BottomTabBar v-if="showTabBar" :active="activeTab" class="z-[100]" />
   </div>
 </template>

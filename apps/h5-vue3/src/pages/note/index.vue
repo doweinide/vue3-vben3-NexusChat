@@ -4,8 +4,13 @@ import type { KnowledgeTreeNode } from '../../components/KnowledgeTree.vue';
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
+import { storeToRefs } from 'pinia';
+
 import KnowledgeTree from '../../components/KnowledgeTree.vue';
+import ModernHeader from '../../components/ModernHeader.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
+import { useTreeDataStore } from '../../stores/knowledge';
+import { useNoteDataStore } from '../../stores/note';
 import NoteItem from './components/NoteItem.vue';
 
 const router = useRouter();
@@ -13,61 +18,11 @@ const route = useRoute();
 
 const viewType = ref<'list' | 'tree'>('list');
 
-// TODO: 转移到 store
-const notes = ref([
-  {
-    id: 1,
-    title: 'Vue3 响应式原理笔记',
-    date: '2023-10-24',
-    tag: 'Vue.js',
-    content: 'Vue3 使用 Proxy 来实现响应式...',
-    count: 2,
-  },
-  {
-    id: 2,
-    title: 'JS 原型链复习',
-    date: '2023-10-22',
-    tag: 'JavaScript',
-    content: '原型链是 JS 继承的基础...',
-    count: 0,
-  },
-]);
+const noteDataStore = useNoteDataStore();
+const { notes } = storeToRefs(noteDataStore);
 
-// TODO: 转移到 store
-const tree = ref<KnowledgeTreeNode[]>([
-  {
-    id: 1,
-    title: '前端基础',
-    noteCount: 12,
-    questionCount: 45,
-    children: [
-      { id: 11, title: 'HTML5', noteCount: 5, questionCount: 20, children: [] },
-      { id: 12, title: 'CSS3', noteCount: 7, questionCount: 25, children: [] },
-    ],
-  },
-  {
-    id: 2,
-    title: 'JavaScript',
-    noteCount: 8,
-    questionCount: 30,
-    children: [
-      {
-        id: 21,
-        title: 'ES6+',
-        noteCount: 3,
-        questionCount: 15,
-        children: [],
-      },
-      {
-        id: 22,
-        title: '原型与继承',
-        noteCount: 5,
-        questionCount: 15,
-        children: [],
-      },
-    ],
-  },
-]);
+const treeDataStore = useTreeDataStore();
+const { tree } = storeToRefs(treeDataStore);
 
 function onTreeSelect(node: KnowledgeTreeNode): void {
   // 原组件遗留的方法，可能列表模式还会用到
@@ -98,95 +53,152 @@ if ((route.query?.action as string) === 'create') {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col bg-[#f9fafb]">
-    <header
-      class="flex h-12 items-center justify-between border-b border-gray-100 bg-[#ffffff] px-4 shadow-sm"
+  <div class="relative flex h-full flex-col bg-[#F2F2F7] font-sans">
+    <!-- Top Background Decoration (Similar to profile page for consistency) -->
+    <div
+      class="pointer-events-none absolute left-0 right-0 top-0 h-[200px] overflow-hidden"
     >
-      <div class="flex items-center gap-3">
-        <VbenIcon
-          icon="mdi:arrow-left"
-          class="cursor-pointer text-[20px] text-[#4b5563]"
-          @click="back"
-        />
-        <h1 class="text-[18px] font-[700] text-[#1f2937]">我的笔记</h1>
-      </div>
-      <div class="flex items-center gap-3">
-        <div class="flex rounded-[10px] bg-gray-100 p-0.5">
+      <div
+        class="absolute -left-1/4 -top-1/4 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-blue-300/30 to-purple-300/30 blur-[60px]"
+      ></div>
+      <div
+        class="absolute -right-1/4 top-0 h-[250px] w-[250px] rounded-full bg-gradient-to-bl from-emerald-300/20 to-teal-300/20 blur-[50px]"
+      ></div>
+      <div
+        class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#F2F2F7] to-transparent"
+      ></div>
+    </div>
+
+    <!-- Modern Header -->
+    <ModernHeader title="我的笔记" @back="back">
+      <template #right>
+        <!-- View Toggle Switch -->
+        <div
+          class="flex rounded-full bg-slate-200/50 p-1 shadow-inner backdrop-blur-md"
+        >
           <div
-            class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
+            class="flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-all"
             :class="
               viewType === 'tree'
-                ? 'bg-[#ffffff] text-[#1890ff] shadow-sm'
-                : 'text-[#9ca3af]'
+                ? 'bg-white text-blue-600 shadow-[0_2px_8px_rgb(0,0,0,0.08)]'
+                : 'text-slate-500 hover:text-slate-700'
             "
             @click="toggleView('tree')"
           >
-            <VbenIcon icon="mdi:folder-outline" class="text-[16px]" />
+            <VbenIcon
+              icon="solar:folder-with-files-bold-duotone"
+              class="text-[16px]"
+            />
           </div>
           <div
-            class="cursor-pointer rounded-[8px] px-2 py-1.5 transition-all"
+            class="flex h-7 w-8 cursor-pointer items-center justify-center rounded-full transition-all"
             :class="
               viewType === 'list'
-                ? 'bg-[#ffffff] text-[#1890ff] shadow-sm'
-                : 'text-[#9ca3af]'
+                ? 'bg-white text-blue-600 shadow-[0_2px_8px_rgb(0,0,0,0.08)]'
+                : 'text-slate-500 hover:text-slate-700'
             "
             @click="toggleView('list')"
           >
-            <VbenIcon icon="mdi:format-list-bulleted" class="text-[16px]" />
+            <VbenIcon icon="solar:list-bold-duotone" class="text-[16px]" />
           </div>
         </div>
+        <!-- Add Button -->
         <div
-          class="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-[#4b5563] active:bg-gray-200"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-blue-500 text-white shadow-[0_2px_10px_rgba(59,130,246,0.3)] transition-transform active:scale-95"
           @click="openCreate"
         >
-          <VbenIcon icon="mdi:plus" class="text-[20px]" />
+          <VbenIcon icon="solar:add-circle-bold" class="text-[22px]" />
         </div>
-      </div>
-    </header>
+      </template>
+    </ModernHeader>
 
-    <main class="flex-1 overflow-y-auto p-4 pb-24">
+    <main class="relative z-10 flex-1 overflow-y-auto px-4 pb-24 pt-4">
+      <!-- Tree View -->
       <div
         v-if="viewType === 'tree'"
-        class="rounded-[16px] border border-gray-100 bg-[#ffffff] p-4 shadow-sm"
+        class="overflow-hidden rounded-[24px] bg-white/80 p-5 shadow-[0_2px_20px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
       >
         <KnowledgeTree :nodes="tree" mode="display" @click-item="onTreeSelect">
           <template #subtitle="{ node }">
             <div
-              class="mt-1 flex items-center gap-3 text-[12px] text-[#9ca3af]"
+              class="mt-1.5 flex items-center gap-3 text-[12px] font-medium text-slate-400"
             >
               <span class="flex items-center gap-1">
-                <VbenIcon icon="mdi:note-text-outline" class="text-[14px]" />
+                <VbenIcon
+                  icon="solar:document-text-bold-duotone"
+                  class="text-[14px] text-blue-400"
+                />
                 {{ node.noteCount || 0 }} 笔记
               </span>
-              <span class="h-3 w-[1px] bg-gray-200"></span>
+              <span class="h-3 w-[1px] bg-slate-200"></span>
               <span class="flex items-center gap-1">
-                <VbenIcon icon="mdi:format-list-checks" class="text-[14px]" />
+                <VbenIcon
+                  icon="solar:clipboard-check-bold-duotone"
+                  class="text-[14px] text-emerald-400"
+                />
                 {{ node.questionCount || 0 }} 题目
               </span>
             </div>
           </template>
         </KnowledgeTree>
       </div>
+
+      <!-- List View -->
       <div v-else class="space-y-4">
-        <div class="mb-2">
+        <!-- Search Bar -->
+        <div class="relative mb-4">
+          <div
+            class="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-4"
+          >
+            <VbenIcon
+              icon="solar:magnifer-linear"
+              class="text-[18px] text-slate-400"
+            />
+          </div>
           <el-input
             placeholder="搜索笔记标题..."
-            class="custom-el-input !bg-[#ffffff]"
+            class="custom-search-input !h-12 w-full"
             clearable
-          >
-            <template #prefix>
-              <VbenIcon icon="mdi:magnify" class="text-[16px] text-[#9ca3af]" />
-            </template>
-          </el-input>
+          />
         </div>
-        <NoteItem
-          v-for="n in notes"
-          :key="n.id"
-          :note="n"
-          class="rounded-[16px] border border-gray-100 bg-[#ffffff] shadow-sm transition-transform active:scale-[0.99]"
-          @open="openEdit(n.id)"
-        />
+
+        <!-- Note Items -->
+        <div class="grid gap-3">
+          <NoteItem
+            v-for="n in notes"
+            :key="n.id"
+            :note="n"
+            class="cursor-pointer overflow-hidden rounded-[20px] bg-white p-4 shadow-[0_2px_15px_rgb(0,0,0,0.03)] ring-1 ring-black/[0.02] transition-all active:scale-[0.98] active:bg-slate-50/50"
+            @open="openEdit(n.id)"
+          />
+        </div>
       </div>
     </main>
   </div>
 </template>
+
+<style scoped>
+/* 自定义搜索输入框样式，覆盖 Element Plus 默认样式以匹配 Apple 风格 */
+:deep(.custom-search-input .el-input__wrapper) {
+  padding-left: 40px;
+  background-color: rgb(255 255 255 / 80%) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 2%) !important;
+  backdrop-filter: blur(12px);
+}
+
+:deep(.custom-search-input .el-input__wrapper.is-focus) {
+  box-shadow:
+    0 0 0 1px #3b82f6,
+    0 2px 10px rgb(0 0 0 / 2%) !important;
+}
+
+:deep(.custom-search-input .el-input__inner) {
+  font-weight: 500;
+  color: #1e293b;
+}
+
+:deep(.custom-search-input .el-input__inner::placeholder) {
+  color: #94a3b8;
+}
+</style>

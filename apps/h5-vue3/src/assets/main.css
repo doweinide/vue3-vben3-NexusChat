@@ -41,3 +41,8 @@
   background-color: transparent !important;
   border-bottom: none !important;
 }
+
+/* 全局滚动条隐藏 */
+::-webkit-scrollbar {
+  display: none;
+}

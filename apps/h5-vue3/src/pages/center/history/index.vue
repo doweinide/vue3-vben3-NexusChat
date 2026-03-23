@@ -3,79 +3,16 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { ElInput, ElOption, ElSelect, ElTag } from 'element-plus';
+import { storeToRefs } from 'pinia';
 
 import Pagination from '../../../components/Pagination.vue';
 import VbenIcon from '../../../components/VbenIcon.vue';
+import { useActivityDataStore } from '../../../stores/center';
 
 const router = useRouter();
 
-interface HistoryRecord {
-  id: number;
-  title: string;
-  date: string;
-  score: string;
-  scoreColor: string; // 'text-[#10b981]' | 'text-[#f59e0b]' | 'text-[#ef4444]'
-  totalQuestions: number;
-  duration: string;
-}
-
-// TODO: 转移到 store
-const historyList = ref<HistoryRecord[]>([
-  {
-    id: 1,
-    title: '前端基础随机练习',
-    date: '2026-03-17 10:30',
-    score: '100分',
-    scoreColor: 'text-[#10b981]',
-    totalQuestions: 10,
-    duration: '15分20秒',
-  },
-  {
-    id: 2,
-    title: 'JavaScript 专项突击',
-    date: '2026-03-16 15:45',
-    score: '80分',
-    scoreColor: 'text-[#f59e0b]',
-    totalQuestions: 20,
-    duration: '28分10秒',
-  },
-  {
-    id: 3,
-    title: 'Vue3 核心原理测试',
-    date: '2026-03-15 09:20',
-    score: '60分',
-    scoreColor: 'text-[#ef4444]',
-    totalQuestions: 15,
-    duration: '20分05秒',
-  },
-  {
-    id: 4,
-    title: '计算机网络基础',
-    date: '2026-03-14 20:10',
-    score: '95分',
-    scoreColor: 'text-[#10b981]',
-    totalQuestions: 25,
-    duration: '35分00秒',
-  },
-  {
-    id: 5,
-    title: 'CSS 布局实战',
-    date: '2026-03-13 14:00',
-    score: '85分',
-    scoreColor: 'text-[#10b981]',
-    totalQuestions: 20,
-    duration: '25分10秒',
-  },
-  {
-    id: 6,
-    title: '算法基础挑战',
-    date: '2026-03-12 19:30',
-    score: '45分',
-    scoreColor: 'text-[#ef4444]',
-    totalQuestions: 10,
-    duration: '30分00秒',
-  },
-]);
+const activityDataStore = useActivityDataStore();
+const { historyList } = storeToRefs(activityDataStore);
 
 const searchQuery = ref('');
 const sortBy = ref('dateDesc');

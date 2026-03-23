@@ -5,57 +5,17 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { storeToRefs } from 'pinia';
 
 import KnowledgeTree from '../../components/KnowledgeTree.vue';
+import ModernHeader from '../../components/ModernHeader.vue';
 import VbenIcon from '../../components/VbenIcon.vue';
+import { useTreeDataStore } from '../../stores/knowledge';
 
 const router = useRouter();
 
-// TODO: 转移到 store
-const tree = ref<KnowledgeTreeNode[]>([
-  {
-    id: 1,
-    title: '前端基础',
-    noteCount: 12,
-    questionCount: 45,
-    children: [
-      { id: 11, title: 'HTML5', noteCount: 5, questionCount: 20, children: [] },
-      { id: 12, title: 'CSS3', noteCount: 7, questionCount: 25, children: [] },
-    ],
-  },
-  {
-    id: 2,
-    title: 'JavaScript',
-    noteCount: 8,
-    questionCount: 30,
-    children: [
-      {
-        id: 21,
-        title: 'ES6+',
-        noteCount: 3,
-        questionCount: 15,
-        children: [],
-      },
-      {
-        id: 22,
-        title: '原型与继承',
-        noteCount: 5,
-        questionCount: 15,
-        children: [],
-      },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Vue.js',
-    noteCount: 10,
-    questionCount: 40,
-    children: [
-      { id: 31, title: '响应式原理', children: [] },
-      { id: 32, title: '组件通信', children: [] },
-    ],
-  },
-]);
+const treeDataStore = useTreeDataStore();
+const { tree } = storeToRefs(treeDataStore);
 
 const fileInput = ref<HTMLInputElement | null>(null);
 
@@ -85,7 +45,7 @@ function handleFileChange(event: Event): void {
       try {
         const json = JSON.parse(text);
         if (Array.isArray(json)) {
-          tree.value = json;
+          treeDataStore.setTree(json);
           ElMessage.success('导入成功');
         } else {
           ElMessage.error('JSON 格式错误：必须是数组');
@@ -286,45 +246,73 @@ function onMove(payload: {
 </script>
 
 <template>
-  <div class="relative flex h-full flex-col bg-[#f9fafb]">
-    <header
-      class="flex h-12 items-center justify-center border-b border-gray-100 bg-[#ffffff] shadow-sm"
+  <div class="relative flex h-full flex-col bg-[#F2F2F7] font-sans">
+    <!-- Top Background Decoration (Consistent with profile/note pages) -->
+    <div
+      class="pointer-events-none absolute left-0 right-0 top-0 h-[200px] overflow-hidden"
     >
-      <VbenIcon
-        icon="mdi:arrow-left"
-        class="absolute left-4 cursor-pointer text-[24px] text-[#4b5563]"
-        @click="back"
-      />
-      <h1 class="text-[18px] font-[700] text-[#1f2937]">知识树管理</h1>
-      <VbenIcon
-        icon="mdi:download"
-        class="absolute right-4 cursor-pointer text-[24px] text-[#4b5563]"
-      />
-    </header>
+      <div
+        class="absolute -left-1/4 -top-1/4 h-[300px] w-[300px] rounded-full bg-gradient-to-br from-blue-300/30 to-purple-300/30 blur-[60px]"
+      ></div>
+      <div
+        class="absolute -right-1/4 top-0 h-[250px] w-[250px] rounded-full bg-gradient-to-bl from-emerald-300/20 to-teal-300/20 blur-[50px]"
+      ></div>
+      <div
+        class="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#F2F2F7] to-transparent"
+      ></div>
+    </div>
 
-    <main class="flex-1 overflow-y-auto p-4 pb-24">
-      <div class="mb-6 flex gap-3">
+    <!-- Modern Header -->
+    <ModernHeader title="知识树管理" @back="back">
+      <template #right>
+        <div
+          class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/60 text-slate-600 shadow-sm ring-1 ring-black/[0.03] backdrop-blur-md transition-colors active:bg-white/80"
+        >
+          <VbenIcon
+            icon="solar:download-bold-duotone"
+            class="text-[18px] text-blue-500"
+          />
+        </div>
+      </template>
+    </ModernHeader>
+
+    <main class="relative z-10 flex-1 overflow-y-auto px-4 pb-24 pt-4">
+      <!-- Action Buttons -->
+      <div class="mb-5 flex gap-3">
         <button
-          class="flex flex-1 items-center justify-center gap-2 rounded-[12px] border border-[#3b82f6] bg-[#ffffff] py-2.5 text-[14px] font-[500] text-[#3b82f6] shadow-sm transition-colors active:bg-blue-50"
+          class="flex flex-1 items-center justify-center gap-2 rounded-[16px] bg-white p-3 text-[14px] font-[600] text-slate-700 shadow-[0_2px_15px_rgb(0,0,0,0.03)] ring-1 ring-black/[0.02] transition-transform active:scale-[0.98] active:bg-slate-50"
           @click="onImportJSON"
         >
-          <VbenIcon icon="mdi:file-import-outline" class="text-[18px]" />
+          <div
+            class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-500"
+          >
+            <VbenIcon icon="solar:import-bold-duotone" class="text-[16px]" />
+          </div>
           导入 JSON
         </button>
         <button
-          class="flex flex-1 items-center justify-center gap-2 rounded-[12px] border border-[#3b82f6] bg-[#ffffff] py-2.5 text-[14px] font-[500] text-[#3b82f6] shadow-sm transition-colors active:bg-blue-50"
+          class="flex flex-1 items-center justify-center gap-2 rounded-[16px] bg-blue-500 p-3 text-[14px] font-[600] text-white shadow-[0_2px_15px_rgba(59,130,246,0.3)] transition-transform active:scale-[0.98] active:bg-blue-600"
           @click="onAddRoot"
         >
-          <VbenIcon icon="mdi:plus" class="text-[18px]" />
+          <VbenIcon icon="solar:add-circle-bold" class="text-[18px]" />
           新增根节点
         </button>
       </div>
 
-      <div class="rounded-[20px] bg-[#ffffff] p-4 shadow-sm">
-        <div class="mb-3 flex items-center gap-2 text-[12px] text-[#9ca3af]">
-          <VbenIcon icon="mdi:drag" class="text-[14px]" />
-          长按拖动可排序、可拖入其他节点作为子级（FLIP 动画）
+      <!-- Tree Card -->
+      <div
+        class="overflow-hidden rounded-[24px] bg-white/80 p-5 shadow-[0_2px_20px_rgb(0,0,0,0.02)] ring-1 ring-black/[0.03] backdrop-blur-xl"
+      >
+        <div
+          class="mb-4 flex items-center gap-2 text-[12px] font-medium text-slate-400"
+        >
+          <VbenIcon
+            icon="solar:info-circle-bold-duotone"
+            class="text-[16px] text-blue-400"
+          />
+          长按拖动可排序、可拖入其他节点作为子级
         </div>
+
         <KnowledgeTree
           :nodes="tree"
           mode="manage"
@@ -334,38 +322,48 @@ function onMove(payload: {
         >
           <template #subtitle="{ node }">
             <div
-              class="mt-1 flex items-center gap-3 text-[12px] text-[#9ca3af]"
+              class="mt-1.5 flex items-center gap-3 text-[12px] font-medium text-slate-400"
             >
               <span class="flex items-center gap-1">
-                <VbenIcon icon="mdi:note-text-outline" class="text-[14px]" />
+                <VbenIcon
+                  icon="solar:document-text-bold-duotone"
+                  class="text-[14px] text-blue-400"
+                />
                 {{ node.noteCount || 0 }} 笔记
               </span>
-              <span class="h-3 w-[1px] bg-gray-200"></span>
+              <span class="h-3 w-[1px] bg-slate-200"></span>
               <span class="flex items-center gap-1">
-                <VbenIcon icon="mdi:format-list-checks" class="text-[14px]" />
+                <VbenIcon
+                  icon="solar:clipboard-check-bold-duotone"
+                  class="text-[14px] text-emerald-400"
+                />
                 {{ node.questionCount || 0 }} 题目
               </span>
             </div>
           </template>
+
           <template #actions="{ node, mode }">
-            <div v-if="mode === 'manage'" class="flex items-center gap-1">
+            <div v-if="mode === 'manage'" class="flex items-center gap-1.5">
               <button
-                class="flex h-8 w-8 items-center justify-center rounded-full text-[#9ca3af] hover:bg-gray-50 active:scale-90"
+                class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100/80 text-slate-500 transition-colors hover:bg-slate-200 active:scale-90"
                 @click.stop="onAddChild(node)"
               >
-                <VbenIcon icon="mdi:plus" class="text-[20px]" />
+                <VbenIcon icon="solar:add-circle-bold" class="text-[16px]" />
               </button>
               <button
-                class="flex h-8 w-8 items-center justify-center rounded-full text-[#3b82f6] hover:bg-gray-50 active:scale-90"
+                class="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50/80 text-blue-500 transition-colors hover:bg-blue-100 active:scale-90"
                 @click.stop="onView(node)"
               >
-                <VbenIcon icon="mdi:format-list-checks" class="text-[18px]" />
+                <VbenIcon icon="solar:eye-bold" class="text-[16px]" />
               </button>
               <button
-                class="flex h-8 w-8 items-center justify-center rounded-full text-[#ef4444] hover:bg-gray-50 active:scale-90"
+                class="flex h-7 w-7 items-center justify-center rounded-full bg-red-50/80 text-red-500 transition-colors hover:bg-red-100 active:scale-90"
                 @click.stop="onRemove(node)"
               >
-                <VbenIcon icon="mdi:trash-can-outline" class="text-[18px]" />
+                <VbenIcon
+                  icon="solar:trash-bin-trash-bold"
+                  class="text-[16px]"
+                />
               </button>
             </div>
           </template>
