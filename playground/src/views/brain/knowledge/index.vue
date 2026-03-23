@@ -3,8 +3,15 @@ import { computed, ref } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
+import { storeToRefs } from 'pinia';
+
+import { useBrainKnowledgeStore } from '#/store/brain';
+
 import BrainTree from '../components/brain-tree.vue';
-import { findNodeById, knowledgeTreeData } from '../use-brain-store';
+
+const brainKnowledgeStore = useBrainKnowledgeStore();
+const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
+const { findNodeById } = brainKnowledgeStore;
 
 type QuestionItem = {
   difficulty: string;
@@ -24,9 +31,7 @@ const batchImportValue = ref('');
 const questionsByNode = ref<Record<number, QuestionItem[]>>({});
 
 const selectedNode = computed(() =>
-  selectedNodeId.value
-    ? findNodeById(knowledgeTreeData.value, selectedNodeId.value)
-    : null,
+  selectedNodeId.value ? findNodeById(selectedNodeId.value) : null,
 );
 
 const questions = computed<QuestionItem[]>(() => {
@@ -145,12 +150,13 @@ function importBatch() {
             class="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs focus:border-primary focus:outline-none"
           />
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto p-2">
+        <div class="h-[700px] min-h-0 overflow-y-auto p-2">
           <BrainTree
             :nodes="knowledgeTreeData"
             :selected-id="selectedNodeId"
             mode="manage"
             @select="handleSelectNode"
+            @update:nodes="brainKnowledgeStore.setKnowledgeTreeData($event)"
           />
         </div>
       </div>
@@ -355,3 +361,9 @@ function importBatch() {
     </div>
   </div>
 </template>
+<style>
+/* 隐藏滚动条 */
+::-webkit-scrollbar {
+  display: none;
+}
+</style>

@@ -1,6 +1,5 @@
-import { computed } from 'vue';
-
 import { useStorage } from '@vueuse/core';
+import { defineStore } from 'pinia';
 
 export type BrainTreeNode = {
   children?: BrainTreeNode[];
@@ -9,29 +8,6 @@ export type BrainTreeNode = {
   practice?: number;
   title: string;
   total?: number;
-};
-
-export type BrainNoteQuestion = {
-  id: number;
-  options?: string[];
-  title: string;
-  type: string;
-};
-
-export type BrainNote = {
-  content: string;
-  count: number;
-  date: string;
-  id: number;
-  questions: BrainNoteQuestion[];
-  tag: string;
-  title: string;
-};
-
-type BrainSettings = {
-  aiKey: string;
-  aiProvider: string;
-  sound: boolean;
 };
 
 const defaultTreeData: BrainTreeNode[] = [
@@ -128,84 +104,47 @@ const defaultTreeData: BrainTreeNode[] = [
   },
 ];
 
-const defaultNotes: BrainNote[] = [
-  {
-    id: 1,
-    title: 'Vue3 响应式原理笔记',
-    date: '2023-10-24',
-    count: 2,
-    tag: 'Vue.js',
-    content:
-      'Vue3 使用 Proxy 来实现响应式...\n\n相比 Object.defineProperty，Proxy 可以...',
-    questions: [
-      {
-        id: 101,
-        title: 'Vue3 的响应式基础 API 是什么？',
-        type: '单选题',
-        options: ['A. ref', 'B. reactive', 'C. computed'],
-      },
-      {
-        id: 102,
-        title: 'Proxy 可以拦截哪些操作？',
-        type: '多选题',
-        options: ['A. 属性读取', 'B. 属性设置', 'C. 属性删除'],
-      },
-    ],
+export const useBrainKnowledgeStore = defineStore('brainKnowledge', {
+  state: () => ({
+    knowledgeTreeData: useStorage<BrainTreeNode[]>(
+      'brain_knowledge_tree',
+      structuredClone(defaultTreeData),
+    ),
+  }),
+  getters: {
+    progressItems(state) {
+      // Need a way to call this.countNodeStats, but inside arrow function getters we don't have `this`.
+      // So we write it as a normal function getter:
+      const items = state.knowledgeTreeData.map((node) => {
+        const stats = countNodeStats(node);
+        const percent = stats.total
+          ? Math.round((stats.practice / stats.total) * 100)
+          : 0;
+        return {
+          id: node.id,
+          title: node.title,
+          total: stats.total,
+          practice: stats.practice,
+          percent,
+        };
+      });
+      return items;
+    },
   },
-  {
-    id: 2,
-    title: 'JS 原型链复习',
-    date: '2023-10-22',
-    count: 0,
-    tag: 'JavaScript',
-    content: '原型链是 JS 继承的基础...',
-    questions: [],
+  actions: {
+    setKnowledgeTreeData(data: BrainTreeNode[]) {
+      this.knowledgeTreeData = data;
+    },
+    resetKnowledgeTreeData() {
+      this.knowledgeTreeData = structuredClone(defaultTreeData);
+    },
+    findNodeById(id: number): BrainTreeNode | null {
+      return findNodeByIdHelper(this.knowledgeTreeData, id);
+    },
   },
-  {
-    id: 3,
-    title: 'HTTP 协议状态码',
-    date: '2023-10-20',
-    count: 0,
-    tag: '网络',
-    content: '200 OK\n404 Not Found\n500 Internal Server Error',
-    questions: [],
-  },
-];
+});
 
-const defaultSettings: BrainSettings = {
-  aiProvider: 'openai',
-  aiKey: '',
-  sound: true,
-};
-
-function clone<T>(value: T) {
-  return structuredClone(value);
-}
-
-const knowledgeTreeData = useStorage<BrainTreeNode[]>(
-  'brain_knowledge_tree',
-  clone(defaultTreeData),
-);
-const notes = useStorage<BrainNote[]>('brain_notes', clone(defaultNotes));
-const settings = useStorage<BrainSettings>(
-  'brain_settings',
-  clone(defaultSettings),
-);
-
-function findNodeById(
-  nodes: BrainTreeNode[],
-  id: number,
-): BrainTreeNode | null {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    if (node.children?.length) {
-      const found = findNodeById(node.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
+// Helper functions for internal use
 function countNodeStats(node: BrainTreeNode) {
   let total = node.total ?? 0;
   let practice = node.practice ?? 0;
@@ -219,33 +158,16 @@ function countNodeStats(node: BrainTreeNode) {
   return { total, practice };
 }
 
-const progressItems = computed(() =>
-  knowledgeTreeData.value.map((node) => {
-    const stats = countNodeStats(node);
-    const percent = stats.total
-      ? Math.round((stats.practice / stats.total) * 100)
-      : 0;
-    return {
-      id: node.id,
-      title: node.title,
-      total: stats.total,
-      practice: stats.practice,
-      percent,
-    };
-  }),
-);
-
-function resetBrainData() {
-  knowledgeTreeData.value = clone(defaultTreeData);
-  notes.value = clone(defaultNotes);
-  settings.value = clone(defaultSettings);
+function findNodeByIdHelper(
+  nodes: BrainTreeNode[],
+  id: number,
+): BrainTreeNode | null {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    if (node.children?.length) {
+      const found = findNodeByIdHelper(node.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
 }
-
-export {
-  findNodeById,
-  knowledgeTreeData,
-  notes,
-  progressItems,
-  resetBrainData,
-  settings,
-};

@@ -7,8 +7,15 @@ import { useRoute, useRouter } from 'vue-router';
 import { IconifyIcon } from '@vben/icons';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
+import { storeToRefs } from 'pinia';
+
+import { useBrainKnowledgeStore } from '#/store/brain';
+
 import BrainTree from '../components/brain-tree.vue';
-import { findNodeById, knowledgeTreeData } from '../use-brain-store';
+
+const brainKnowledgeStore = useBrainKnowledgeStore();
+const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
+const { findNodeById } = brainKnowledgeStore;
 
 type QuizQuestion = {
   correct: number | number[];
@@ -34,9 +41,7 @@ const hasStarted = ref(false);
 
 const selectedNodeId = ref<null | number>(null);
 const selectedNode = computed(() =>
-  selectedNodeId.value
-    ? findNodeById(knowledgeTreeData.value, selectedNodeId.value)
-    : null,
+  selectedNodeId.value ? findNodeById(selectedNodeId.value) : null,
 );
 
 const activityChartRef = ref<EchartsUIType>();
@@ -852,7 +857,7 @@ onMounted(() => {
                       <IconifyIcon icon="lucide:arrow-left" />
                       上一题
                     </button>
-                    <div class="flex max-w-[200px] gap-1 overflow-x-auto">
+                    <div class="flex gap-1">
                       <div
                         v-for="(_, idx) in questions"
                         :key="idx"

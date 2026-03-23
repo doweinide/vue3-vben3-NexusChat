@@ -3,8 +3,16 @@ import { ref } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
+import { storeToRefs } from 'pinia';
+
+import { useBrainKnowledgeStore, useBrainNoteStore } from '#/store/brain';
+
 import BrainTree from '../components/brain-tree.vue';
-import { knowledgeTreeData, notes } from '../use-brain-store';
+
+const brainKnowledgeStore = useBrainKnowledgeStore();
+const brainNoteStore = useBrainNoteStore();
+const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
+const { notes } = storeToRefs(brainNoteStore);
 
 const currentEditingId = ref<null | number>(null);
 const showTreeModal = ref(false);
@@ -41,7 +49,7 @@ function createNote() {
 function saveNote() {
   if (!editableTitle.value.trim()) return;
   if (currentEditingId.value) {
-    notes.value = notes.value.map((note) =>
+    const updatedNotes = notes.value.map((note) =>
       note.id === currentEditingId.value
         ? {
             ...note,
@@ -51,6 +59,7 @@ function saveNote() {
           }
         : note,
     );
+    brainNoteStore.setNotes(updatedNotes);
   } else {
     const today = new Date().toISOString().split('T')[0] ?? '';
     const newNote = {
@@ -65,7 +74,7 @@ function saveNote() {
         options: [],
       })),
     };
-    notes.value = [newNote, ...notes.value];
+    brainNoteStore.setNotes([newNote, ...notes.value]);
     currentEditingId.value = newNote.id;
   }
 }

@@ -45,7 +45,7 @@ onMounted(() => {
         fontSize: 10,
       },
     },
-    series: chartData.value.radar.series,
+    series: chartData.value.radar.series as any,
     tooltip: {
       trigger: 'item',
     },
@@ -74,9 +74,13 @@ onMounted(() => {
     },
     series: [
       {
-        ...chartData.value.line.series[0],
+        data: chartData.value.line.series[0]?.data || [],
+        type: 'line',
+        name: chartData.value.line.series[0]?.name || '',
         smooth: true,
-        itemStyle: { color: '#10b981' },
+        itemStyle: {
+          color: '#1890ff',
+        },
         areaStyle: {
           color: {
             type: 'linear',
@@ -85,8 +89,8 @@ onMounted(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(16, 185, 129, 0.4)' },
-              { offset: 1, color: 'rgba(16, 185, 129, 0.0)' },
+              { offset: 0, color: 'rgba(24, 144, 255, 0.3)' },
+              { offset: 1, color: 'rgba(24, 144, 255, 0)' },
             ],
           },
         },

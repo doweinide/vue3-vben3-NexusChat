@@ -6,13 +6,20 @@ import { computed, onMounted, ref } from 'vue';
 import { IconifyIcon } from '@vben/icons';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
-import { progressItems } from '../use-brain-store';
+import { storeToRefs } from 'pinia';
+
+import { useBrainHomeStore, useBrainKnowledgeStore } from '#/store/brain';
 
 const lineChartRef = ref<EchartsUIType>();
 const distributionChartRef = ref<EchartsUIType>();
 const { renderEcharts: renderLineChart } = useEcharts(lineChartRef);
 const { renderEcharts: renderDistributionChart } =
   useEcharts(distributionChartRef);
+
+const brainHomeStore = useBrainHomeStore();
+const brainKnowledgeStore = useBrainKnowledgeStore();
+const { lineChartData, pieChartData } = storeToRefs(brainHomeStore);
+const { progressItems } = storeToRefs(brainKnowledgeStore);
 
 const progressColors = [
   { bar: 'bg-blue-500', bg: 'bg-slate-100' },
@@ -36,78 +43,70 @@ const progressSummary = computed(() => {
   return { percent, total, totalPractice };
 });
 
-onMounted(() => {
-  renderLineChart({
-    grid: {
-      bottom: 60,
-      containLabel: true,
-      left: '2%',
-      right: '2%',
-      top: '8%',
+const lineChartOptions = computed<any>(() => ({
+  grid: {
+    bottom: 60,
+    containLabel: true,
+    left: '2%',
+    right: '2%',
+    top: '8%',
+  },
+  tooltip: {
+    trigger: 'axis',
+  },
+  xAxis: {
+    data: (lineChartData.value?.xAxis?.data as any[]) || [],
+    type: 'category',
+  },
+  yAxis: {
+    splitNumber: 4,
+    type: 'value',
+  },
+  series: [
+    {
+      data: (lineChartData.value?.series?.[0]?.data as any[]) || [],
+      name: lineChartData.value?.series?.[0]?.name,
+      smooth: true,
+      type: 'line',
+      areaStyle: { opacity: 0.2 },
+      lineStyle: { color: lineChartData.value?.series?.[0]?.itemStyle?.color },
+      itemStyle: lineChartData.value?.series?.[0]?.itemStyle,
     },
-    tooltip: {
-      trigger: 'axis',
-    },
-    xAxis: {
-      data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
-      type: 'category',
-    },
-    yAxis: {
-      splitNumber: 4,
-      type: 'value',
-    },
-    series: [
-      {
-        data: [120, 132, 101, 134, 90, 230, 210],
-        smooth: true,
-        type: 'line',
-        areaStyle: {
-          opacity: 0.2,
-        },
-        lineStyle: {
-          color: '#3b82f6',
-        },
-        itemStyle: {
-          color: '#3b82f6',
-        },
+    {
+      data: (lineChartData.value?.series?.[1]?.data as any[]) || [],
+      name: lineChartData.value?.series?.[1]?.name,
+      smooth: true,
+      type: 'line',
+      lineStyle: {
+        color: lineChartData.value?.series?.[1]?.itemStyle?.color,
+        type: 'dashed',
       },
-      {
-        data: [80, 90, 70, 100, 60, 150, 140],
-        smooth: true,
-        type: 'line',
-        lineStyle: {
-          color: '#10b981',
-          type: 'dashed',
-        },
-        itemStyle: {
-          color: '#10b981',
-        },
-      },
-    ],
-  });
+      itemStyle: lineChartData.value?.series?.[1]?.itemStyle,
+    },
+  ],
+}));
 
-  renderDistributionChart({
-    grid: {
-      bottom: 20,
-      containLabel: true,
-      left: '2%',
-      right: '2%',
-      top: '8%',
+const distributionChartOptions = computed<any>(() => ({
+  grid: {
+    bottom: 20,
+    containLabel: true,
+    left: '2%',
+    right: '2%',
+    top: '8%',
+  },
+  series: [
+    {
+      type: 'pie',
+      radius: ['60%', '80%'],
+      label: { show: false },
+      data: (pieChartData.value?.series?.[0]?.data as any[]) || [],
     },
-    series: [
-      {
-        type: 'pie',
-        radius: ['60%', '80%'],
-        label: { show: false },
-        data: [
-          { name: 'JS', value: 45, itemStyle: { color: '#3b82f6' } },
-          { name: 'Vue', value: 25, itemStyle: { color: '#6366f1' } },
-          { name: 'CSS', value: 20, itemStyle: { color: '#10b981' } },
-          { name: 'HTML', value: 10, itemStyle: { color: '#fb923c' } },
-        ],
-      },
-    ],
-  });
+  ],
+}));
+
+onMounted(() => {
+  renderLineChart(lineChartOptions.value);
+  renderDistributionChart(distributionChartOptions.value);
 });
 </script>
 

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import type { EchartsUIType } from '@vben/plugins/echarts';
 
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { IconifyIcon } from '@vben/icons';
 import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
+import { storeToRefs } from 'pinia';
+
 import {
-  knowledgeTreeData,
-  notes,
-  resetBrainData,
-  settings,
-} from '../use-brain-store';
+  useBrainCenterStore,
+  useBrainKnowledgeStore,
+  useBrainNoteStore,
+  useBrainSettingsStore,
+} from '#/store/brain';
 
 const route = useRoute();
 const activeTab = ref<'profile' | 'security' | 'settings' | 'stats'>('profile');
@@ -21,6 +23,16 @@ const { renderEcharts } = useEcharts(radarChartRef);
 const statusMessage = ref('');
 const statusType = ref<'' | 'error' | 'success'>('');
 const importInputRef = ref<HTMLInputElement>();
+
+const brainCenterStore = useBrainCenterStore();
+const brainKnowledgeStore = useBrainKnowledgeStore();
+const brainNoteStore = useBrainNoteStore();
+const brainSettingsStore = useBrainSettingsStore();
+
+const { radarChartData } = storeToRefs(brainCenterStore);
+const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
+const { notes } = storeToRefs(brainNoteStore);
+const { settings } = storeToRefs(brainSettingsStore);
 
 watch(
   () => route.query.tab,
@@ -35,7 +47,15 @@ function switchTab(tab: 'profile' | 'security' | 'settings' | 'stats') {
 }
 
 function toggleSound(value: boolean) {
-  settings.value.sound = value;
+  brainSettingsStore.updateSettings({ sound: value });
+}
+
+function updateAiKey(value: string) {
+  brainSettingsStore.updateSettings({ aiKey: value });
+}
+
+function updateAiProvider(value: string) {
+  brainSettingsStore.updateSettings({ aiProvider: value });
 }
 
 function testAIConnection() {
@@ -81,69 +101,55 @@ function importAllData(file?: File) {
     .then((content) => {
       const data = JSON.parse(content);
       if (data.knowledgeTreeData) {
-        knowledgeTreeData.value = data.knowledgeTreeData;
+        brainKnowledgeStore.setKnowledgeTreeData(data.knowledgeTreeData);
       }
-      if (data.notes) notes.value = data.notes;
-      if (data.settings) settings.value = data.settings;
+      if (data.notes) brainNoteStore.setNotes(data.notes);
+      if (data.settings) brainSettingsStore.setSettings(data.settings);
     })
     .catch(() => {
-      resetBrainData();
+      clearAllData();
     });
 }
 
 function clearAllData() {
-  resetBrainData();
+  brainKnowledgeStore.resetKnowledgeTreeData();
+  brainNoteStore.resetNotes();
+  brainSettingsStore.resetSettings();
 }
 
-onMounted(() => {
-  renderEcharts({
-    legend: {
-      bottom: 0,
-      data: ['能力', '目标'],
-    },
-    radar: {
-      indicator: [
-        { name: '基础' },
-        { name: '框架' },
-        { name: '工程化' },
-        { name: '算法' },
-        { name: '网络' },
-        { name: '设计' },
-      ],
-      radius: '60%',
-      splitNumber: 8,
-    },
-    series: [
-      {
-        areaStyle: {
-          opacity: 1,
-          shadowBlur: 0,
-          shadowColor: 'rgba(0,0,0,.2)',
-          shadowOffsetX: 0,
-          shadowOffsetY: 10,
-        },
-        data: [
-          {
-            itemStyle: { color: '#b6a2de' },
-            name: '能力',
-            value: [85, 90, 75, 60, 70, 65],
-          },
-          {
-            itemStyle: { color: '#5ab1ef' },
-            name: '目标',
-            value: [90, 88, 82, 72, 76, 70],
-          },
-        ],
-        itemStyle: {
-          borderRadius: 10,
-          borderWidth: 2,
-        },
-        symbolSize: 0,
-        type: 'radar',
+const radarChartOptions = computed<any>(() => ({
+  legend: {
+    bottom: 0,
+    data: (radarChartData.value?.legend?.data as string[]) || [],
+  },
+  radar: {
+    indicator: (radarChartData.value?.radar?.indicator as any[]) || [],
+    radius: '60%',
+    splitNumber: 8,
+  },
+  series: [
+    {
+      areaStyle: {
+        opacity: 1,
+        shadowBlur: 0,
+        shadowColor: 'rgba(0,0,0,.2)',
+        shadowOffsetX: 0,
+        shadowOffsetY: 10,
       },
-    ],
-    tooltip: {},
-  });
+      data: (radarChartData.value?.series?.[0]?.data as any[]) || [],
+      itemStyle: {
+        borderRadius: 10,
+        borderWidth: 2,
+      },
+      symbolSize: 0,
+      type: 'radar',
+    },
+  ],
+  tooltip: {},
+}));
+
+onMounted(() => {
+  renderEcharts(radarChartOptions.value);
 });
 </script>
 
@@ -389,7 +395,12 @@ onMounted(() => {
                       >
                       <div class="relative">
                         <select
-                          v-model="settings.aiProvider"
+                          :value="settings.aiProvider"
+                          @change="
+                            updateAiProvider(
+                              ($event.target as HTMLSelectElement).value,
+                            )
+                          "
                           class="w-full appearance-none rounded-md border border-slate-200 bg-white p-2 pl-8 text-xs focus:border-primary focus:outline-none"
                         >
                           <option value="openai">OpenAI (GPT-3.5/4)</option>
@@ -415,7 +426,8 @@ onMounted(() => {
                       <div class="flex gap-2">
                         <div class="relative flex-1">
                           <input
-                            v-model="settings.aiKey"
+                            :model-value="settings.aiKey"
+                            @update:model-value="updateAiKey"
                             type="password"
                             class="w-full rounded-md border border-slate-200 p-2 pl-8 pr-8 text-xs focus:border-primary focus:outline-none"
                             placeholder="sk-..."
