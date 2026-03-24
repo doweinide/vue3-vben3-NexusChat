@@ -1,6 +1,8 @@
 import { useStorage } from '@vueuse/core';
 import { defineStore } from 'pinia';
 
+import { put_user_settings } from '#/api/auto-api';
+
 export type BrainSettings = {
   aiKey: string;
   aiProvider: string;
@@ -21,11 +23,21 @@ export const useBrainSettingsStore = defineStore('brainSettings', {
     ),
   }),
   actions: {
+    async syncToServer() {
+      await put_user_settings({
+        body: {
+          aiKey: this.settings.aiKey,
+          aiProvider: this.settings.aiProvider,
+          soundEnabled: this.settings.sound,
+        },
+      });
+    },
     setSettings(settings: BrainSettings) {
       this.settings = settings;
     },
-    updateSettings(partial: Partial<BrainSettings>) {
+    async updateSettings(partial: Partial<BrainSettings>) {
       this.settings = { ...this.settings, ...partial };
+      await this.syncToServer();
     },
     resetSettings() {
       this.settings = structuredClone(defaultSettings);

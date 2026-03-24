@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
@@ -14,28 +14,26 @@ const brainNoteStore = useBrainNoteStore();
 const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
 const { notes } = storeToRefs(brainNoteStore);
 
-const currentEditingId = ref<null | number>(null);
+const currentEditingId = ref<null | string>(null);
 const showTreeModal = ref(false);
 
 const editableTitle = ref('');
 const editableContent = ref('');
 const editableTag = ref('未分类');
-const editableQuestions = ref<{ id: number; title: string; type: string }[]>(
-  [],
-);
+const editableQuestions = ref<
+  { id: number | string; title: string; type: string }[]
+>([]);
 
-function openNote(id: number) {
+async function openNote(id: number | string) {
   const note = notes.value.find((item) => item.id === id);
   if (!note) return;
-  currentEditingId.value = note.id;
+  currentEditingId.value = String(note.id);
   editableTitle.value = note.title;
   editableContent.value = note.content;
   editableTag.value = note.tag;
-  editableQuestions.value = note.questions.map((q) => ({
-    id: q.id,
-    title: q.title,
-    type: q.type,
-  }));
+  editableQuestions.value = await brainNoteStore.fetchNoteQuestions(
+    String(note.id),
+  );
 }
 
 function createNote() {
@@ -46,59 +44,45 @@ function createNote() {
   editableQuestions.value = [];
 }
 
-function saveNote() {
+async function saveNote() {
   if (!editableTitle.value.trim()) return;
-  if (currentEditingId.value) {
-    const updatedNotes = notes.value.map((note) =>
-      note.id === currentEditingId.value
-        ? {
-            ...note,
-            title: editableTitle.value,
-            content: editableContent.value,
-            tag: editableTag.value,
-          }
-        : note,
-    );
-    brainNoteStore.setNotes(updatedNotes);
-  } else {
-    const today = new Date().toISOString().split('T')[0] ?? '';
-    const newNote = {
-      id: Date.now(),
-      title: editableTitle.value,
-      date: today,
-      count: editableQuestions.value.length,
-      tag: editableTag.value,
-      content: editableContent.value,
-      questions: editableQuestions.value.map((q) => ({
-        ...q,
-        options: [],
-      })),
-    };
-    brainNoteStore.setNotes([newNote, ...notes.value]);
-    currentEditingId.value = newNote.id;
-  }
+  const id = await brainNoteStore.saveNote({
+    id: currentEditingId.value ?? undefined,
+    title: editableTitle.value,
+    content: editableContent.value,
+    tag: editableTag.value,
+  });
+  currentEditingId.value = String(id);
+  editableQuestions.value = await brainNoteStore.fetchNoteQuestions(String(id));
 }
 
-function generateQuestions() {
+async function generateQuestions() {
   if (!editableContent.value.trim()) return;
-  editableQuestions.value = [
-    {
-      id: Date.now(),
-      title: `${editableTitle.value || '知识点'} 的核心概念是什么？`,
-      type: '单选题',
-    },
-    {
-      id: Date.now() + 1,
-      title: `${editableTitle.value || '知识点'} 的应用场景有哪些？`,
-      type: '多选题',
-    },
-  ];
+  if (!currentEditingId.value) {
+    const id = await brainNoteStore.saveNote({
+      title: editableTitle.value || '未命名笔记',
+      content: editableContent.value,
+      tag: editableTag.value,
+    });
+    currentEditingId.value = String(id);
+  }
+  await brainNoteStore.generateQuestionsForNote(currentEditingId.value, 5);
+  editableQuestions.value = await brainNoteStore.fetchNoteQuestions(
+    currentEditingId.value,
+  );
 }
 
 function selectTagNode(node: { title: string }) {
   editableTag.value = node.title;
   showTreeModal.value = false;
 }
+
+onMounted(async () => {
+  await Promise.all([
+    brainKnowledgeStore.fetchKnowledgeTree(),
+    brainNoteStore.fetchNotes(),
+  ]);
+});
 </script>
 
 <template>

@@ -3836,6 +3836,168 @@
         }
       }
     },
+    "/api/knowledge/node/batch-move": {
+      "post": {
+        "summary": "批量移动知识节点",
+        "description": "批量更新知识树节点的父级与排序",
+        "tags": [
+          "知识树"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "LearningCommonController_batchMoveKnowledgeNode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "节点ID"
+                        },
+                        "parentId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "父节点ID"
+                        },
+                        "sortOrder": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 0,
+                          "description": "排序值"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "sortOrder"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "知识树节点移动列表"
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "movedCount": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "已移动节点数量"
+                        }
+                      },
+                      "required": [
+                        "movedCount"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/user/check-in": {
       "post": {
         "summary": "每日打卡",
@@ -4090,168 +4252,6 @@
                         "practiceCount",
                         "createdAt",
                         "updatedAt"
-                      ],
-                      "description": "响应数据"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "message",
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "请求参数错误",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "number",
-                      "example": 400
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "请求参数验证失败"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "errors": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "field": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              },
-                              "code": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "未授权",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "number",
-                      "example": 401
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "未授权访问"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/knowledge/node/batch-move": {
-      "post": {
-        "summary": "批量移动知识节点",
-        "description": "批量更新知识树节点的父级与排序",
-        "tags": [
-          "知识树"
-        ],
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "operationId": "LearningCommonController_batchMoveKnowledgeNode",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "description": "节点ID"
-                        },
-                        "parentId": {
-                          "type": "string",
-                          "nullable": true,
-                          "description": "父节点ID"
-                        },
-                        "sortOrder": {
-                          "type": "integer",
-                          "nullable": true,
-                          "minimum": 0,
-                          "description": "排序值"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "sortOrder"
-                      ]
-                    },
-                    "minItems": 1,
-                    "description": "知识树节点移动列表"
-                  }
-                },
-                "required": [
-                  "items"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "成功",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "number",
-                      "nullable": true,
-                      "description": "响应状态码，200表示成功，其他表示错误"
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "响应消息，描述操作结果"
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "movedCount": {
-                          "type": "integer",
-                          "nullable": true,
-                          "description": "已移动节点数量"
-                        }
-                      },
-                      "required": [
-                        "movedCount"
                       ],
                       "description": "响应数据"
                     }

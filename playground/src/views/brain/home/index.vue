@@ -18,7 +18,7 @@ const { renderEcharts: renderDistributionChart } =
 
 const brainHomeStore = useBrainHomeStore();
 const brainKnowledgeStore = useBrainKnowledgeStore();
-const { lineChartData, pieChartData } = storeToRefs(brainHomeStore);
+const { lineChartData, pieChartData, overview } = storeToRefs(brainHomeStore);
 const { progressItems } = storeToRefs(brainKnowledgeStore);
 
 const progressColors = [
@@ -104,7 +104,11 @@ const distributionChartOptions = computed<any>(() => ({
   ],
 }));
 
-onMounted(() => {
+onMounted(async () => {
+  await Promise.all([
+    brainHomeStore.fetchHomeData(),
+    brainKnowledgeStore.fetchKnowledgeTree(),
+  ]);
   renderLineChart(lineChartOptions.value);
   renderDistributionChart(distributionChartOptions.value);
 });
@@ -122,7 +126,8 @@ onMounted(() => {
               >今日待复习</span
             >
             <div class="text-xl font-bold leading-none text-slate-800">
-              15 <span class="text-xs font-normal text-slate-400">题</span>
+              {{ overview.todayReviewCount }}
+              <span class="text-xs font-normal text-slate-400">题</span>
             </div>
           </div>
           <div
@@ -138,7 +143,7 @@ onMounted(() => {
         </div>
         <div class="z-10 mt-1 flex justify-between text-[10px] text-slate-400">
           <span>目标 30 题</span>
-          <span>45%</span>
+          <span>{{ overview.todayReviewCount > 0 ? 100 : 0 }}%</span>
         </div>
         <div class="mt-1 text-[10px] text-slate-400">
           AI建议优先复习错题 6 题
@@ -152,7 +157,9 @@ onMounted(() => {
             <span class="mb-1 block text-xs font-medium text-slate-500"
               >知识掌握率</span
             >
-            <div class="text-xl font-bold leading-none text-slate-800">85%</div>
+            <div class="text-xl font-bold leading-none text-slate-800">
+              {{ Math.round(overview.masteryRate) }}%
+            </div>
           </div>
           <div
             class="flex h-9 w-9 items-center justify-center rounded-md bg-purple-50 text-purple-500"
@@ -178,7 +185,8 @@ onMounted(() => {
               >累计笔记</span
             >
             <div class="text-xl font-bold leading-none text-slate-800">
-              128 <span class="text-xs font-normal text-slate-400">篇</span>
+              {{ overview.totalNotes }}
+              <span class="text-xs font-normal text-slate-400">篇</span>
             </div>
           </div>
           <div

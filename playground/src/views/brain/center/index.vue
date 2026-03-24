@@ -29,9 +29,7 @@ const brainKnowledgeStore = useBrainKnowledgeStore();
 const brainNoteStore = useBrainNoteStore();
 const brainSettingsStore = useBrainSettingsStore();
 
-const { radarChartData } = storeToRefs(brainCenterStore);
-const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
-const { notes } = storeToRefs(brainNoteStore);
+const { profile, radarChartData } = storeToRefs(brainCenterStore);
 const { settings } = storeToRefs(brainSettingsStore);
 
 watch(
@@ -46,16 +44,16 @@ function switchTab(tab: 'profile' | 'security' | 'settings' | 'stats') {
   activeTab.value = tab;
 }
 
-function toggleSound(value: boolean) {
-  brainSettingsStore.updateSettings({ sound: value });
+async function toggleSound(value: boolean) {
+  await brainSettingsStore.updateSettings({ sound: value });
 }
 
-function updateAiKey(value: string) {
-  brainSettingsStore.updateSettings({ aiKey: value });
+async function updateAiKey(value: string) {
+  await brainSettingsStore.updateSettings({ aiKey: value });
 }
 
-function updateAiProvider(value: string) {
-  brainSettingsStore.updateSettings({ aiProvider: value });
+async function updateAiProvider(value: string) {
+  await brainSettingsStore.updateSettings({ aiProvider: value });
 }
 
 function testAIConnection() {
@@ -80,31 +78,27 @@ function testAIConnection() {
 }
 
 function exportAllData() {
-  const payload = JSON.stringify({
-    knowledgeTreeData: knowledgeTreeData.value,
-    notes: notes.value,
-    settings: settings.value,
+  brainCenterStore.exportData().then((payload) => {
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'brain-backup.json';
+    link.click();
+    URL.revokeObjectURL(url);
   });
-  const blob = new Blob([payload], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'brain-backup.json';
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 function importAllData(file?: File) {
   if (!file) return;
   file
     .text()
-    .then((content) => {
-      const data = JSON.parse(content);
-      if (data.knowledgeTreeData) {
-        brainKnowledgeStore.setKnowledgeTreeData(data.knowledgeTreeData);
-      }
-      if (data.notes) brainNoteStore.setNotes(data.notes);
-      if (data.settings) brainSettingsStore.setSettings(data.settings);
+    .then(async (content) => {
+      await brainCenterStore.importData(content);
+      await Promise.all([
+        brainKnowledgeStore.fetchKnowledgeTree(),
+        brainNoteStore.fetchNotes(),
+      ]);
     })
     .catch(() => {
       clearAllData();
@@ -112,9 +106,13 @@ function importAllData(file?: File) {
 }
 
 function clearAllData() {
-  brainKnowledgeStore.resetKnowledgeTreeData();
-  brainNoteStore.resetNotes();
-  brainSettingsStore.resetSettings();
+  brainCenterStore.clearData().then(async () => {
+    await Promise.all([
+      brainKnowledgeStore.fetchKnowledgeTree(),
+      brainNoteStore.fetchNotes(),
+    ]);
+    brainSettingsStore.resetSettings();
+  });
 }
 
 const radarChartOptions = computed<any>(() => ({
@@ -149,6 +147,11 @@ const radarChartOptions = computed<any>(() => ({
 }));
 
 onMounted(() => {
+  Promise.all([
+    brainCenterStore.fetchCenterData(),
+    brainKnowledgeStore.fetchKnowledgeTree(),
+    brainNoteStore.fetchNotes(),
+  ]);
   renderEcharts(radarChartOptions.value);
 });
 </script>
@@ -165,8 +168,10 @@ onMounted(() => {
           >
             AU
           </div>
-          <h2 class="text-lg font-bold text-slate-800">Admin User</h2>
-          <p class="text-xs text-slate-500">ID: 8839201</p>
+          <h2 class="text-lg font-bold text-slate-800">
+            {{ profile.name || profile.username || 'User' }}
+          </h2>
+          <p class="text-xs text-slate-500">ID: {{ profile.id || '-' }}</p>
         </div>
         <nav class="flex-1 space-y-1 p-3">
           <button
@@ -248,7 +253,7 @@ onMounted(() => {
                 >
                 <input
                   type="text"
-                  value="Admin User"
+                  :value="profile.name || profile.username || ''"
                   class="w-full rounded-md border border-slate-200 p-3 text-sm focus:border-primary focus:outline-none"
                 />
               </div>

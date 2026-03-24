@@ -67,6 +67,23 @@ export class LearningCommonController {
   constructor(private readonly learningService: LearningService) {}
 
   @ApiPost({
+    path: 'knowledge/node/batch-move',
+    summary: '批量移动知识节点',
+    description: '批量更新知识树节点的父级与排序',
+    tags: ['知识树'],
+    bodySchema: BatchMoveKnowledgeNodesRequestSchema,
+    responseSchema: BatchMoveKnowledgeNodesResponseSchema,
+    requireAuth: true,
+  })
+  @UseGuards(PassportAuthGuard('jwt'))
+  batchMoveKnowledgeNode(
+    @Request() req,
+    @ZodBody() body: typeof BatchMoveKnowledgeNodesRequestSchema.Type,
+  ): Promise<typeof BatchMoveKnowledgeNodesResponseSchema.Type> {
+    return this.learningService.batchMoveKnowledgeNodes(req.user.id, body);
+  }
+
+  @ApiPost({
     path: 'user/check-in',
     summary: '每日打卡',
     description: '记录用户每日学习签到',
@@ -94,23 +111,6 @@ export class LearningCommonController {
     @ZodBody() body: typeof CreateKnowledgeNodeRequestSchema.Type,
   ): Promise<typeof CreateKnowledgeNodeResponseSchema.Type> {
     return this.learningService.createKnowledgeNode(req.user.id, body);
-  }
-
-  @ApiPost({
-    path: 'knowledge/node/batch-move',
-    summary: '批量移动知识节点',
-    description: '批量更新知识树节点的父级与排序',
-    tags: ['知识树'],
-    bodySchema: BatchMoveKnowledgeNodesRequestSchema,
-    responseSchema: BatchMoveKnowledgeNodesResponseSchema,
-    requireAuth: true,
-  })
-  @UseGuards(PassportAuthGuard('jwt'))
-  batchMoveKnowledgeNode(
-    @Request() req,
-    @ZodBody() body: typeof BatchMoveKnowledgeNodesRequestSchema.Type,
-  ): Promise<typeof BatchMoveKnowledgeNodesResponseSchema.Type> {
-    return this.learningService.batchMoveKnowledgeNodes(req.user.id, body);
   }
 
   @ApiPost({

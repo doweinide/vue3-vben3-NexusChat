@@ -9,6 +9,7 @@ import { EchartsUI, useEcharts } from '@vben/plugins/echarts';
 
 import { storeToRefs } from 'pinia';
 
+import { get_questions_id, post_web_quiz_practice } from '#/api/auto-api';
 import { useBrainKnowledgeStore } from '#/store/brain';
 
 import BrainTree from '../components/brain-tree.vue';
@@ -20,7 +21,7 @@ const { findNodeById } = brainKnowledgeStore;
 type QuizQuestion = {
   correct: number | number[];
   explain: string;
-  id: number;
+  id: string;
   options: string[];
   title: string;
   type: 'multi' | 'single';
@@ -34,12 +35,12 @@ const practiceMode = ref<'new' | 'random' | 'special' | 'wrong'>('special');
 const quizMode = ref<'immediate' | 'submit_all'>('immediate');
 const currentIndex = ref(0);
 const questions = ref<QuizQuestion[]>([]);
-const userAnswers = ref<Record<number, number | number[]>>({});
+const userAnswers = ref<Record<string, number | number[]>>({});
 const isSubmitted = ref(false);
 const showResultView = ref(false);
 const hasStarted = ref(false);
 
-const selectedNodeId = ref<null | number>(null);
+const selectedNodeId = ref<null | string>(null);
 const selectedNode = computed(() =>
   selectedNodeId.value ? findNodeById(selectedNodeId.value) : null,
 );
@@ -131,7 +132,7 @@ const previewQuestions = computed(() => {
 
 function generateMockQuestions(count: number, prefix: string): QuizQuestion[] {
   return Array.from({ length: count }, (_, index) => ({
-    id: index + 1,
+    id: String(index + 1),
     type: index % 3 === 0 ? 'multi' : 'single',
     title: `${prefix} - 模拟题目 ${index + 1}：关于前端技术的深入探讨与应用？`,
     options: [
@@ -190,11 +191,7 @@ function showPracticeView(type: 'new' | 'random' | 'special' | 'wrong') {
   practiceMode.value = type;
   hasStarted.value = type !== 'special';
   resetQuizState();
-  if (type === 'random') questions.value = generateMockQuestions(5, '随机');
-  if (type === 'wrong') questions.value = generateMockQuestions(12, '错题');
-  if (type === 'new') questions.value = generateMockQuestions(10, '新题');
-  if (type === 'special' && selectedNode.value)
-    questions.value = generateMockQuestions(20, selectedNode.value.title);
+  void loadPracticeQuestions(type);
 }
 
 function showDashboardView() {
@@ -203,13 +200,14 @@ function showDashboardView() {
   router.replace({ query: {} });
 }
 
-function startQuizSession() {
+function handleTreeSelect(node: { id: number | string }) {
+  selectedNodeId.value = String(node.id);
+}
+
+async function startQuizSession() {
   hasStarted.value = true;
   resetQuizState();
-  if (practiceMode.value === 'special') {
-    const prefix = selectedNode.value?.title ?? '专项练习';
-    questions.value = generateMockQuestions(20, prefix);
-  }
+  await loadPracticeQuestions(practiceMode.value);
 }
 
 function setQuizMode(mode: 'immediate' | 'submit_all') {
@@ -236,7 +234,7 @@ function selectOption(optionIndex: number) {
   }
 }
 
-function isOptionSelected(questionId: number, optionIndex: number) {
+function isOptionSelected(questionId: string, optionIndex: number) {
   const answer = userAnswers.value[questionId];
   return Array.isArray(answer)
     ? answer.includes(optionIndex)
@@ -290,13 +288,99 @@ watch(
 
 watch(selectedNodeId, () => {
   if (practiceMode.value === 'special' && selectedNode.value) {
-    questions.value = generateMockQuestions(20, selectedNode.value.title);
+    void loadPracticeQuestions('special');
   }
 });
 
 onMounted(() => {
+  void brainKnowledgeStore.fetchKnowledgeTree();
   initDashboardCharts();
 });
+
+async function loadPracticeQuestions(
+  strategy: 'new' | 'random' | 'special' | 'wrong',
+) {
+  try {
+    const practice = await post_web_quiz_practice({
+      body: {
+        strategy,
+        nodeId: selectedNodeId.value ?? undefined,
+
+        limit: (() => {
+          if (strategy === 'wrong') return 12;
+          if (strategy === 'special') return 20;
+          return 10;
+        })(),
+      },
+    });
+    const detailed = await Promise.all(
+      practice.questions.map(async (item) => {
+        const detail = await get_questions_id({ id: item.questionId });
+        const options =
+          detail.options && detail.options.length > 0
+            ? detail.options
+            : [
+                String(normalizeAnswer(detail.answer)[0] ?? '示例答案'),
+                '不确定',
+              ];
+        const correctIndexes = normalizeAnswer(detail.answer)
+          .map((answer) => answerToIndex(answer, options))
+          .filter((index) => index >= 0);
+        return {
+          id: item.questionId,
+          title: detail.title,
+          options,
+          explain: detail.analysis ?? '暂无解析',
+          type: detail.type === 'multiple' ? 'multi' : 'single',
+          correct:
+            detail.type === 'multiple'
+              ? // eslint-disable-next-line unicorn/no-nested-ternary
+                correctIndexes.length > 0
+                ? correctIndexes
+                : [0]
+              : (correctIndexes[0] ?? 0),
+        } satisfies QuizQuestion;
+      }),
+    );
+    questions.value = detailed;
+  } catch {
+    if (strategy === 'random')
+      questions.value = generateMockQuestions(5, '随机');
+    if (strategy === 'wrong')
+      questions.value = generateMockQuestions(12, '错题');
+    if (strategy === 'new') questions.value = generateMockQuestions(10, '新题');
+    if (strategy === 'special') {
+      questions.value = generateMockQuestions(
+        20,
+        selectedNode.value?.title ?? '专项练习',
+      );
+    }
+  }
+}
+
+function normalizeAnswer(answer: string | string[]) {
+  if (Array.isArray(answer)) {
+    return answer.map(String);
+  }
+  return [String(answer)];
+}
+
+function answerToIndex(answer: string, options: string[]) {
+  const direct = options.indexOf(answer);
+  if (direct !== -1) {
+    return direct;
+  }
+  if (answer.length === 1) {
+    const code = answer.toUpperCase().codePointAt(0);
+    if (code !== undefined && code >= 65 && code <= 90) {
+      const idx = code - 65;
+      if (idx < options.length) {
+        return idx;
+      }
+    }
+  }
+  return -1;
+}
 </script>
 
 <template>
@@ -617,7 +701,7 @@ onMounted(() => {
                 :nodes="knowledgeTreeData"
                 mode="quiz"
                 :selected-id="selectedNodeId"
-                @select="(node) => (selectedNodeId = node.id)"
+                @select="handleTreeSelect"
               />
             </div>
           </div>

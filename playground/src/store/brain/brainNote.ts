@@ -1,8 +1,16 @@
 import { useStorage } from '@vueuse/core';
 import { defineStore } from 'pinia';
 
+import {
+  get_notes,
+  get_questions,
+  post_notes,
+  post_web_note_generate_questions,
+  put_notes_id,
+} from '#/api/auto-api';
+
 export type BrainNoteQuestion = {
-  id: number;
+  id: number | string;
   options?: string[];
   title: string;
   type: string;
@@ -12,69 +20,107 @@ export type BrainNote = {
   content: string;
   count: number;
   date: string;
-  id: number;
+  id: number | string;
+  nodeId?: null | string;
   questions: BrainNoteQuestion[];
   tag: string;
   title: string;
 };
 
-const defaultNotes: BrainNote[] = [
-  {
-    id: 1,
-    title: 'Vue3 响应式原理笔记',
-    date: '2023-10-24',
-    count: 2,
-    tag: 'Vue.js',
-    content:
-      'Vue3 使用 Proxy 来实现响应式...\n\n相比 Object.defineProperty，Proxy 可以...',
-    questions: [
-      {
-        id: 101,
-        title: 'Vue3 的响应式基础 API 是什么？',
-        type: '单选题',
-        options: ['A. ref', 'B. reactive', 'C. computed'],
-      },
-      {
-        id: 102,
-        title: 'Proxy 可以拦截哪些操作？',
-        type: '多选题',
-        options: ['A. 属性读取', 'B. 属性设置', 'C. 属性删除'],
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: 'JS 原型链复习',
-    date: '2023-10-22',
-    count: 0,
-    tag: 'JavaScript',
-    content: '原型链是 JS 继承的基础...',
-    questions: [],
-  },
-  {
-    id: 3,
-    title: 'HTTP 协议状态码',
-    date: '2023-10-20',
-    count: 0,
-    tag: '网络',
-    content: '200 OK\n404 Not Found\n500 Internal Server Error',
-    questions: [],
-  },
-];
-
 export const useBrainNoteStore = defineStore('brainNote', {
   state: () => ({
-    notes: useStorage<BrainNote[]>(
-      'brain_notes',
-      structuredClone(defaultNotes),
-    ),
+    notes: useStorage<BrainNote[]>('brain_notes', []),
+    loading: false,
   }),
   actions: {
+    async fetchNotes(params?: {
+      keyword?: string;
+      nodeId?: string;
+      tag?: string;
+    }) {
+      this.loading = true;
+      try {
+        const response = await get_notes({
+          params: { limit: 100, page: 1, ...params },
+        });
+        this.notes = (response.items ?? []).map((item) => ({
+          id: item.id,
+          title: item.title,
+          date: item.updatedAt.slice(0, 10),
+          count: item.questionCount,
+          tag: item.tag ?? '未分类',
+          content: item.content,
+          nodeId: item.nodeId ?? null,
+          questions: [],
+        }));
+        return this.notes;
+      } finally {
+        this.loading = false;
+      }
+    },
+    async fetchNoteQuestions(noteId: string) {
+      const response = await get_questions({
+        params: { limit: 100, page: 1, noteId },
+      });
+      return (response.items ?? []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        type: mapQuestionTypeToLabel(item.type),
+        options: item.options ?? [],
+      }));
+    },
+    async saveNote(payload: {
+      content: string;
+      id?: string;
+      nodeId?: null | string;
+      tag?: null | string;
+      title: string;
+    }) {
+      if (payload.id) {
+        await put_notes_id({
+          id: payload.id,
+          body: {
+            content: payload.content,
+            nodeId: payload.nodeId ?? undefined,
+            tag: payload.tag ?? undefined,
+            title: payload.title,
+          },
+        });
+        await this.fetchNotes();
+        return payload.id;
+      }
+      const created = await post_notes({
+        body: {
+          content: payload.content,
+          nodeId: payload.nodeId ?? undefined,
+          sourceType: 'text',
+          tag: payload.tag ?? undefined,
+          title: payload.title,
+        },
+      });
+      await this.fetchNotes();
+      return created.id;
+    },
+    async generateQuestionsForNote(noteId: string, count = 5) {
+      const created = await post_web_note_generate_questions({
+        body: { noteId, count },
+      });
+      await this.fetchNotes();
+      return created;
+    },
     setNotes(notes: BrainNote[]) {
       this.notes = notes;
     },
     resetNotes() {
-      this.notes = structuredClone(defaultNotes);
+      this.notes = [];
     },
   },
 });
+
+function mapQuestionTypeToLabel(type: string) {
+  if (type === 'single') return '单选题';
+  if (type === 'multiple') return '多选题';
+  if (type === 'judge') return '判断题';
+  if (type === 'blank') return '填空题';
+  return type;
+}

@@ -1,13 +1,23 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
 import { storeToRefs } from 'pinia';
 
+import {
+  delete_knowledge_node_id,
+  get_questions,
+  post_knowledge_node,
+  post_questions,
+  post_web_knowledge_questions_batch,
+} from '#/api/auto-api';
+import { postKnowledgeNodeBatchMove } from '#/api/brain/knowledge';
 import { useBrainKnowledgeStore } from '#/store/brain';
 
 import BrainTree from '../components/brain-tree.vue';
+import QuestionBatchImportModal from './modules/question-batch-import-modal.vue';
+import TreeBatchImportModal from './modules/tree-batch-import-modal.vue';
 
 const brainKnowledgeStore = useBrainKnowledgeStore();
 const { knowledgeTreeData } = storeToRefs(brainKnowledgeStore);
@@ -15,20 +25,29 @@ const { findNodeById } = brainKnowledgeStore;
 
 type QuestionItem = {
   difficulty: string;
+  id?: string;
   options?: string[];
   title: string;
   type: string;
 };
 
-const selectedNodeId = ref<null | number>(null);
+const selectedNodeId = ref<null | string>(null);
 const searchKeyword = ref('');
 const showAddQuestion = ref(false);
-const showBatchImport = ref(false);
 const newQuestionTitle = ref('');
 const newQuestionType = ref('单选题');
 const newQuestionOptions = ref(['', '', '', '']);
-const batchImportValue = ref('');
-const questionsByNode = ref<Record<number, QuestionItem[]>>({});
+const nodeQuestions = ref<QuestionItem[]>([]);
+const treeLoading = ref(false);
+const showNodeEditor = ref(false);
+const editingNodeParentId = ref<null | string>(null);
+const editingNodeTitle = ref('');
+const showDeleteNodeConfirm = ref(false);
+const deletingNode = ref<null | { id: string; title: string }>(null);
+const questionBatchImportModalRef =
+  ref<InstanceType<typeof QuestionBatchImportModal>>();
+const treeBatchImportModalRef =
+  ref<InstanceType<typeof TreeBatchImportModal>>();
 
 const selectedNode = computed(() =>
   selectedNodeId.value ? findNodeById(selectedNodeId.value) : null,
@@ -36,77 +55,277 @@ const selectedNode = computed(() =>
 
 const questions = computed<QuestionItem[]>(() => {
   if (!selectedNode.value) return [];
-  const base: QuestionItem[] = [
-    {
-      title: `关于 ${selectedNode.value.title} 的基础概念题`,
-      type: '单选题',
-      difficulty: '简单',
-    },
-    {
-      title: `${selectedNode.value.title} 的高级应用场景`,
-      type: '多选题',
-      difficulty: '困难',
-    },
-    {
-      title: `${selectedNode.value.title} 代码填空`,
-      type: '填空题',
-      difficulty: '中等',
-    },
-  ];
-  const extra = questionsByNode.value[selectedNode.value.id] ?? [];
-  return [...extra, ...base];
+  return nodeQuestions.value;
 });
 
-function selectNode(id: number) {
-  selectedNodeId.value = id;
+const filteredTreeData = computed(() => {
+  const keyword = searchKeyword.value.trim().toLowerCase();
+  if (!keyword) {
+    return knowledgeTreeData.value;
+  }
+  const filterNodes = (nodes: any[]): any[] =>
+    nodes
+      .map((node) => {
+        const children = Array.isArray(node.children)
+          ? filterNodes(node.children)
+          : [];
+        const matched = String(node.title).toLowerCase().includes(keyword);
+        if (matched || children.length > 0) {
+          return {
+            ...node,
+            children,
+          };
+        }
+        return null;
+      })
+      .filter(Boolean);
+  return filterNodes(knowledgeTreeData.value);
+});
+
+function selectNode(id: number | string) {
+  selectedNodeId.value = String(id);
 }
 
-function handleSelectNode(node: { id: number }) {
+function handleSelectNode(node: { id: number | string }) {
   selectNode(node.id);
+  void loadNodeQuestions(String(node.id));
 }
 
-function addQuestion() {
+async function addQuestion() {
   if (!selectedNode.value || !newQuestionTitle.value.trim()) return;
-  const item: QuestionItem = {
-    title: newQuestionTitle.value.trim(),
-    type: newQuestionType.value,
-    difficulty: '中等',
-    options: newQuestionOptions.value.filter((opt) => opt.trim()),
-  };
-  const list = questionsByNode.value[selectedNode.value.id] ?? [];
-  questionsByNode.value = {
-    ...questionsByNode.value,
-    [selectedNode.value.id]: [item, ...list],
-  };
+  await post_questions({
+    body: {
+      nodeId: String(selectedNode.value.id),
+      title: newQuestionTitle.value.trim(),
+      type: mapQuestionType(newQuestionType.value),
+      difficulty: 'medium',
+      options: newQuestionOptions.value.filter((opt) => opt.trim()),
+      answer: 'A',
+      analysis: '',
+    },
+  });
+  await loadNodeQuestions(String(selectedNode.value.id));
   newQuestionTitle.value = '';
   newQuestionType.value = '单选题';
   newQuestionOptions.value = ['', '', '', ''];
   showAddQuestion.value = false;
 }
 
-function importBatch() {
+async function importQuestionBatch(rawInput: string) {
   if (!selectedNode.value) return;
   try {
-    const parsed = JSON.parse(batchImportValue.value);
+    const parsed = JSON.parse(rawInput);
     if (!Array.isArray(parsed)) return;
-    const items = parsed
+    const questions = parsed
       .filter((item) => item && item.title)
       .map((item) => ({
         title: String(item.title),
-        type: String(item.type ?? '单选题'),
-        difficulty: String(item.difficulty ?? '中等'),
+        type: mapQuestionType(String(item.type ?? '单选题')),
+        difficulty: mapDifficulty(String(item.difficulty ?? '中等')),
         options: Array.isArray(item.options) ? item.options.map(String) : [],
+        answer: Array.isArray(item.answer)
+          ? item.answer.map(String)
+          : String(item.answer ?? 'A'),
+        analysis: String(item.analysis ?? ''),
       }));
-    const list = questionsByNode.value[selectedNode.value.id] ?? [];
-    questionsByNode.value = {
-      ...questionsByNode.value,
-      [selectedNode.value.id]: [...items, ...list],
-    };
-    batchImportValue.value = '';
-    showBatchImport.value = false;
-  } catch {
-    batchImportValue.value = '';
+    await post_web_knowledge_questions_batch({
+      body: {
+        nodeId: String(selectedNode.value.id),
+        questions,
+      },
+    });
+    await loadNodeQuestions(String(selectedNode.value.id));
+  } catch {}
+}
+
+function openTreeBatchImportModal() {
+  treeBatchImportModalRef.value?.open();
+}
+
+function openQuestionBatchImportModal() {
+  questionBatchImportModalRef.value?.open();
+}
+
+async function loadNodeQuestions(nodeId: string) {
+  const response = await get_questions({
+    params: {
+      nodeId,
+      page: 1,
+      limit: 100,
+    },
+  });
+  nodeQuestions.value = (response.items ?? []).map((item) => ({
+    id: item.id,
+    title: item.title,
+    type: mapQuestionTypeLabel(item.type),
+    difficulty: mapDifficultyLabel(item.difficulty),
+    options: item.options ?? [],
+  }));
+}
+
+onMounted(async () => {
+  await refreshKnowledgeTree();
+});
+
+async function refreshKnowledgeTree() {
+  treeLoading.value = true;
+  try {
+    await brainKnowledgeStore.fetchKnowledgeTree();
+  } finally {
+    treeLoading.value = false;
   }
+}
+
+async function handleAddNode(node: { id: number | string; title: string }) {
+  editingNodeParentId.value = String(node.id);
+  editingNodeTitle.value = `${node.title}-子节点`;
+  showNodeEditor.value = true;
+}
+
+async function handleAddRootNode() {
+  editingNodeParentId.value = null;
+  editingNodeTitle.value = '新建知识体系';
+  showNodeEditor.value = true;
+}
+
+async function submitNodeEditor() {
+  const title = editingNodeTitle.value.trim();
+  if (!title) {
+    return;
+  }
+  const created = await post_knowledge_node({
+    body: {
+      title,
+      parentId: editingNodeParentId.value ?? undefined,
+      sortOrder: 0,
+    },
+  });
+  showNodeEditor.value = false;
+  editingNodeTitle.value = '';
+  editingNodeParentId.value = null;
+  await refreshKnowledgeTree();
+  selectedNodeId.value = String(created.id);
+  nodeQuestions.value = [];
+}
+
+async function handleRemoveNode(node: { id: number | string; title: string }) {
+  deletingNode.value = { id: String(node.id), title: node.title };
+  showDeleteNodeConfirm.value = true;
+}
+
+async function confirmRemoveNode() {
+  if (!deletingNode.value) {
+    return;
+  }
+  await delete_knowledge_node_id({ id: deletingNode.value.id });
+  if (String(selectedNodeId.value) === deletingNode.value.id) {
+    selectedNodeId.value = null;
+    nodeQuestions.value = [];
+  }
+  showDeleteNodeConfirm.value = false;
+  deletingNode.value = null;
+  await refreshKnowledgeTree();
+}
+
+async function handleTreeStructureUpdate(nodes: any[]) {
+  if (searchKeyword.value.trim()) {
+    await refreshKnowledgeTree();
+    return;
+  }
+  const items = flattenTreeForBatchMove(nodes, null);
+  if (items.length === 0) {
+    return;
+  }
+  await postKnowledgeNodeBatchMove({ items });
+  await refreshKnowledgeTree();
+}
+
+function flattenTreeForBatchMove(nodes: any[], parentId: null | string) {
+  const items: Array<{
+    id: string;
+    parentId?: null | string;
+    sortOrder: number;
+  }> = [];
+  nodes.forEach((node, index) => {
+    items.push({
+      id: String(node.id),
+      parentId,
+      sortOrder: index,
+    });
+    if (Array.isArray(node.children) && node.children.length > 0) {
+      items.push(...flattenTreeForBatchMove(node.children, String(node.id)));
+    }
+  });
+  return items;
+}
+
+async function importTreeBatch(
+  input: Array<{
+    children?: any[];
+    title: string;
+  }>,
+) {
+  if (!Array.isArray(input) || input.length === 0) {
+    return;
+  }
+  for (const [index, draft] of input.entries()) {
+    await createKnowledgeNodeRecursive(draft, null, index);
+  }
+  await refreshKnowledgeTree();
+}
+
+async function createKnowledgeNodeRecursive(
+  node: {
+    children?: any[];
+    title: string;
+  },
+  parentId: null | string,
+  sortOrder: number,
+) {
+  const created = await post_knowledge_node({
+    body: {
+      title: node.title,
+      parentId: parentId ?? undefined,
+      sortOrder,
+    },
+  });
+  if (Array.isArray(node.children) && node.children.length > 0) {
+    for (let index = 0; index < node.children.length; index += 1) {
+      await createKnowledgeNodeRecursive(
+        node.children[index]!,
+        String(created.id),
+        index,
+      );
+    }
+  }
+}
+
+function mapQuestionType(
+  type: string,
+): 'blank' | 'judge' | 'multiple' | 'single' {
+  if (type.includes('多选') || type === 'multiple') return 'multiple';
+  if (type.includes('判断') || type === 'judge') return 'judge';
+  if (type.includes('填空') || type === 'blank') return 'blank';
+  return 'single';
+}
+
+function mapQuestionTypeLabel(type: string) {
+  if (type === 'multiple') return '多选题';
+  if (type === 'judge') return '判断题';
+  if (type === 'blank') return '填空题';
+  return '单选题';
+}
+
+function mapDifficultyLabel(difficulty: string) {
+  if (difficulty === 'easy') return '简单';
+  if (difficulty === 'hard') return '困难';
+  return '中等';
+}
+
+function mapDifficulty(difficulty: string): 'easy' | 'hard' | 'medium' {
+  if (difficulty.includes('简') || difficulty === 'easy') return 'easy';
+  if (difficulty.includes('难') || difficulty === 'hard') return 'hard';
+  return 'medium';
 }
 </script>
 
@@ -131,13 +350,13 @@ function importBatch() {
             <div class="flex gap-1">
               <button
                 class="rounded-md p-2 text-slate-600 transition hover:bg-slate-200"
-                @click="showAddQuestion = true"
+                @click="handleAddRootNode"
               >
                 <IconifyIcon icon="lucide:plus" />
               </button>
               <button
                 class="rounded-md p-2 text-slate-600 transition hover:bg-slate-200"
-                @click="showBatchImport = true"
+                @click="openTreeBatchImportModal"
               >
                 <IconifyIcon icon="lucide:upload" />
               </button>
@@ -151,12 +370,21 @@ function importBatch() {
           />
         </div>
         <div class="h-[700px] min-h-0 overflow-y-auto p-2">
+          <div
+            v-if="treeLoading"
+            class="px-2 py-6 text-center text-xs text-slate-400"
+          >
+            知识树加载中...
+          </div>
           <BrainTree
-            :nodes="knowledgeTreeData"
+            v-else
+            :nodes="filteredTreeData"
             :selected-id="selectedNodeId"
             mode="manage"
+            @add="handleAddNode"
+            @remove="handleRemoveNode"
             @select="handleSelectNode"
-            @update:nodes="brainKnowledgeStore.setKnowledgeTreeData($event)"
+            @update:nodes="handleTreeStructureUpdate"
           />
         </div>
       </div>
@@ -208,6 +436,17 @@ function importBatch() {
                 录入
               </button>
               <button
+                class="inline-flex items-center gap-1.5 rounded-md border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition hover:bg-blue-100"
+                @click="openQuestionBatchImportModal"
+              >
+                <span
+                  class="flex h-4 w-4 items-center justify-center rounded bg-blue-100 text-[10px]"
+                >
+                  <IconifyIcon icon="lucide:upload" />
+                </span>
+                批量导题
+              </button>
+              <button
                 class="inline-flex items-center gap-1.5 rounded-md border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-100"
                 @click="showAddQuestion = true"
               >
@@ -253,6 +492,76 @@ function importBatch() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="showNodeEditor"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
+    >
+      <div
+        class="flex w-[420px] flex-col rounded-xl border border-slate-100 bg-white shadow-xl"
+      >
+        <div
+          class="flex items-center justify-between border-b border-slate-100 p-4"
+        >
+          <h3 class="font-bold">新增知识节点</h3>
+          <button @click="showNodeEditor = false">
+            <IconifyIcon icon="lucide:x" />
+          </button>
+        </div>
+        <div class="space-y-3 p-4">
+          <input
+            v-model="editingNodeTitle"
+            type="text"
+            class="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            placeholder="请输入节点名称"
+          />
+        </div>
+        <div class="flex justify-end gap-2 border-t border-slate-100 p-4">
+          <button
+            class="px-4 py-2 text-sm text-slate-600"
+            @click="showNodeEditor = false"
+          >
+            取消
+          </button>
+          <button
+            class="rounded-md bg-primary px-4 py-2 text-sm text-white"
+            @click="submitNodeEditor"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="showDeleteNodeConfirm"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
+    >
+      <div
+        class="flex w-[420px] flex-col rounded-xl border border-slate-100 bg-white shadow-xl"
+      >
+        <div class="border-b border-slate-100 p-4">
+          <h3 class="font-bold">删除知识节点</h3>
+        </div>
+        <div class="p-4 text-sm text-slate-600">
+          确认删除知识节点「{{ deletingNode?.title ?? '' }}」吗？
+        </div>
+        <div class="flex justify-end gap-2 border-t border-slate-100 p-4">
+          <button
+            class="px-4 py-2 text-sm text-slate-600"
+            @click="showDeleteNodeConfirm = false"
+          >
+            取消
+          </button>
+          <button
+            class="rounded-md bg-red-500 px-4 py-2 text-sm text-white"
+            @click="confirmRemoveNode"
+          >
+            删除
+          </button>
         </div>
       </div>
     </div>
@@ -321,44 +630,14 @@ function importBatch() {
       </div>
     </div>
 
-    <div
-      v-if="showBatchImport"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
-    >
-      <div
-        class="flex max-h-[90vh] w-[520px] flex-col rounded-xl border border-slate-100 bg-white shadow-xl"
-      >
-        <div
-          class="flex items-center justify-between border-b border-slate-100 p-4"
-        >
-          <h3 class="font-bold">批量导入</h3>
-          <button @click="showBatchImport = false">
-            <IconifyIcon icon="lucide:x" />
-          </button>
-        </div>
-        <div class="flex-1 p-4">
-          <textarea
-            v-model="batchImportValue"
-            class="h-64 w-full rounded-md border border-slate-200 p-3 font-mono text-xs focus:border-primary focus:outline-none"
-            placeholder="Paste JSON here..."
-          ></textarea>
-        </div>
-        <div class="flex justify-end gap-2 border-t border-slate-100 p-4">
-          <button
-            class="px-4 py-2 text-sm text-slate-600"
-            @click="showBatchImport = false"
-          >
-            取消
-          </button>
-          <button
-            class="rounded-md bg-primary px-4 py-2 text-sm text-white"
-            @click="importBatch"
-          >
-            导入
-          </button>
-        </div>
-      </div>
-    </div>
+    <TreeBatchImportModal
+      ref="treeBatchImportModalRef"
+      @submit="importTreeBatch"
+    />
+    <QuestionBatchImportModal
+      ref="questionBatchImportModalRef"
+      @submit="importQuestionBatch"
+    />
   </div>
 </template>
 <style>
