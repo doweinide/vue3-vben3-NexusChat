@@ -119,6 +119,7 @@ export async function runAutoGenerateApiTypes(
     await openApiGeneratorService.generateTypescriptFiles({
       config: target.config,
       createByTags: target.createByTags ?? createByTags,
+      outputExcludeTags: target.outputExcludeTags,
       outputPath: target.outputPath,
       outputTags: target.outputTags,
     });

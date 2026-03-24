@@ -88,7 +88,7 @@ async function bootstrap() {
             process.cwd(),
             '../../apps/h5-vue3/src/api/auto-api',
           ),
-          outputTags: ['认证管理'],
+          outputExcludeTags: ['菜单管理', '角色管理', '用户管理', '部门管理'],
         },
       ],
     });

@@ -11,7 +11,7 @@ import type {
 } from './types/openapi';
 
 // TypeScript 代码生成器
-import { filterByTags } from './openapi-parser';
+import { filterByExcludeTags, filterByTags } from './openapi-parser';
 
 /**
  * 生成代码（兼容旧接口）
@@ -41,6 +41,7 @@ export function generateTypeScriptCode(
     importTemplate: "import { request } from '../utils/request';",
     includeComments: true,
     outputTags: [],
+    outputExcludeTags: [],
     separateTypes: true,
     createByTags: false,
     typeNaming: 'PascalCase',
@@ -49,10 +50,14 @@ export function generateTypeScriptCode(
   };
 
   // 根据配置过滤文档
-  const filteredDoc =
+  const includedDoc =
     mergedConfig.outputTags.length > 0
       ? filterByTags(openApiDoc, mergedConfig.outputTags)
       : openApiDoc;
+  const filteredDoc =
+    (mergedConfig.outputExcludeTags?.length ?? 0) > 0
+      ? filterByExcludeTags(includedDoc, mergedConfig.outputExcludeTags ?? [])
+      : includedDoc;
 
   const files: GeneratedFile[] = [];
   const generator = new TypeScriptGenerator(

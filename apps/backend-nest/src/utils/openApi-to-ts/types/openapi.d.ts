@@ -97,6 +97,7 @@ export interface GeneratorConfig {
   includeComments: boolean; // 是否包含注释
   // 输出配置
   outputTags: string[]; // 要生成的 tags
+  outputExcludeTags?: string[]; // 要排除的 tags
   // 文件结构
   separateTypes: boolean; // 是否分离类型文件
   createByTags: boolean; // 是否根据 tags 分文件生成
@@ -111,6 +112,7 @@ export interface GeneratorOutputTarget {
   config?: Partial<GeneratorConfig>;
   createByTags?: boolean;
   outputPath: string;
+  outputExcludeTags?: string[];
   outputTags?: string[];
 }
 

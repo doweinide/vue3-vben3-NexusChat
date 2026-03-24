@@ -396,6 +396,63 @@ export function filterByTags(
 }
 
 /**
+ * 根据排除标签过滤路径
+ * @param doc OpenAPI 文档
+ * @param excludeTags 要排除的标签
+ * @returns 过滤后的文档
+ */
+export function filterByExcludeTags(
+  doc: OpenAPIDocument,
+  excludeTags: string[],
+): OpenAPIDocument {
+  if (excludeTags.length === 0) {
+    return doc;
+  }
+
+  const filteredPaths: Record<string, PathItemObject> = {};
+
+  Object.entries(doc.paths).forEach(([path, pathItem]) => {
+    const filteredPathItem: PathItemObject = {};
+    let hasRemainingOperation = false;
+
+    const methods = [
+      'get',
+      'post',
+      'put',
+      'delete',
+      'patch',
+      'head',
+      'options',
+      'trace',
+    ] as const;
+
+    methods.forEach((method) => {
+      const operation = pathItem[method];
+      if (!operation) {
+        return;
+      }
+      const operationTags = operation.tags || ['default'];
+      const shouldExclude = operationTags.some((tag) =>
+        excludeTags.includes(tag),
+      );
+      if (!shouldExclude) {
+        filteredPathItem[method] = operation;
+        hasRemainingOperation = true;
+      }
+    });
+
+    if (hasRemainingOperation) {
+      filteredPaths[path] = filteredPathItem;
+    }
+  });
+
+  return {
+    ...doc,
+    paths: filteredPaths,
+  };
+}
+
+/**
  * 获取路径统计信息
  * @param doc OpenAPI 文档
  * @returns 统计信息

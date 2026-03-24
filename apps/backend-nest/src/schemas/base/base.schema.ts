@@ -227,7 +227,7 @@ export const DeleteResponseSchema = BaseResponseSchema.extend({
 
 // 导出基础类型
 export type BaseResponse<T = any> = z.infer<typeof BaseResponseSchema> & {
-  data?: T;
+  data: T;
 };
 export type PaginationQuery = z.infer<typeof PaginationSchema>;
 export type IdParam = z.infer<typeof IdSchema>;
@@ -246,7 +246,7 @@ export const ResponseBuilder = {
   /**
    * 构建成功响应
    */
-  success<T>(data?: T, message = '操作成功'): BaseResponse<T> {
+  success<T>(data: T, message = '操作成功'): BaseResponse<T> {
     return {
       code: 200,
       message,

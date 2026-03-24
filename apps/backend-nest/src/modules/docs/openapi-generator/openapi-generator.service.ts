@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 interface GenerateTypescriptOptions {
   config?: Partial<GeneratorConfig>;
   createByTags?: boolean;
+  outputExcludeTags?: string[];
   outputTags?: string[];
   outputPath?: string;
 }
@@ -31,6 +32,10 @@ export class OpenApiGeneratorService {
       normalizedOptions.createByTags ?? configOverrides.createByTags ?? false;
     const outputTags =
       normalizedOptions.outputTags ?? configOverrides.outputTags ?? [];
+    const outputExcludeTags =
+      normalizedOptions.outputExcludeTags ??
+      configOverrides.outputExcludeTags ??
+      [];
     const outputPath =
       normalizedOptions.outputPath ||
       process.env.API_TYPES_OUTPUT ||
@@ -53,6 +58,7 @@ export class OpenApiGeneratorService {
         responseDataKey: 'data',
         ...configOverrides,
         createByTags,
+        outputExcludeTags,
         outputTags,
       };
       this.logger.log('开始生成 TypeScript 代码...');
