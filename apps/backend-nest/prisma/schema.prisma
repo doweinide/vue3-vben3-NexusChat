@@ -4,7 +4,7 @@
  * 此文件由 merge.js 脚本自动生成，请勿手动编辑
  * 如需修改，请编辑 prisma/schemas 目录下的对应文件
  * 
- * 生成时间: 2026/3/24 11:39:12
+ * 生成时间: 2026/3/24 19:17:16
  * 
  * 更多信息请参考: https://pris.ly/d/prisma-schema
  */
@@ -63,6 +63,172 @@ model Department {
   @@index([status], map: "idx_departments_status")
   @@index([createTime(sort: Desc)], map: "idx_departments_create_time")
   @@map("departments")
+}
+
+model KnowledgeNode {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  parentId       String?  @map("parent_id")
+  title          String   @db.VarChar(100)
+  level          Int      @default(1)
+  sortOrder      Int      @default(0) @map("sort_order")
+  totalQuestions Int      @default(0) @map("total_questions")
+  practiceCount  Int      @default(0) @map("practice_count")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent            KnowledgeNode?     @relation("KnowledgeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children          KnowledgeNode[]    @relation("KnowledgeHierarchy")
+  notes             Note[]
+  questions         Question[]
+  userQuestionStats UserQuestionStat[]
+
+  @@index([userId], map: "idx_knowledge_nodes_user_id")
+  @@index([parentId], map: "idx_knowledge_nodes_parent_id")
+  @@index([sortOrder], map: "idx_knowledge_nodes_sort_order")
+  @@map("knowledge_nodes")
+}
+
+
+model Note {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  nodeId        String?  @map("node_id")
+  title         String   @db.VarChar(200)
+  content       String   @db.Text
+  tag           String?  @db.VarChar(50)
+  sourceType    String   @default("text") @map("source_type") @db.VarChar(20)
+  questionCount Int      @default(0) @map("question_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  node      KnowledgeNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  questions Question[]
+
+  @@index([userId], map: "idx_notes_user_id")
+  @@index([nodeId], map: "idx_notes_node_id")
+  @@index([tag], map: "idx_notes_tag")
+  @@map("notes")
+}
+
+
+model Question {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  nodeId     String?  @map("node_id")
+  noteId     String?  @map("note_id")
+  title      String   @db.Text
+  type       String   @db.VarChar(20)
+  options    Json?    @db.JsonB
+  answer     Json?    @db.JsonB
+  analysis   String?  @db.Text
+  difficulty String   @default("medium") @db.VarChar(10)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  node              KnowledgeNode?     @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+  note              Note?              @relation(fields: [noteId], references: [id], onDelete: SetNull)
+  userQuestionStats UserQuestionStat[]
+  quizRecordDetails QuizRecordDetail[]
+
+  @@index([userId], map: "idx_questions_user_id")
+  @@index([nodeId], map: "idx_questions_node_id")
+  @@index([noteId], map: "idx_questions_note_id")
+  @@index([type], map: "idx_questions_type")
+  @@map("questions")
+}
+
+
+model UserQuestionStat {
+  id                 String    @id @default(cuid())
+  userId             String    @map("user_id")
+  questionId         String    @map("question_id")
+  nodeId             String?   @map("node_id")
+  isFavorite         Boolean   @default(false) @map("is_favorite")
+  isWrong            Boolean   @default(false) @map("is_wrong")
+  tryCount           Int       @default(0) @map("try_count")
+  correctCount       Int       @default(0) @map("correct_count")
+  consecutiveCorrect Int       @default(0) @map("consecutive_correct")
+  lastTryTime        DateTime? @map("last_try_time") @db.Timestamptz(6)
+  nextReviewTime     DateTime? @map("next_review_time") @db.Timestamptz(6)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question Question       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  node     KnowledgeNode? @relation(fields: [nodeId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, questionId], map: "uk_user_question_stats_user_question")
+  @@index([userId, isFavorite], map: "idx_user_question_stats_user_favorite")
+  @@index([userId, isWrong], map: "idx_user_question_stats_user_wrong")
+  @@index([nodeId], map: "idx_user_question_stats_node_id")
+  @@map("user_question_stats")
+}
+
+
+model QuizRecord {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  title          String   @db.VarChar(100)
+  totalQuestions Int      @map("total_questions")
+  correctCount   Int      @map("correct_count")
+  accuracy       Decimal  @db.Decimal(5, 2)
+  durationSec    Int      @map("duration_sec")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user    User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  details QuizRecordDetail[]
+
+  @@index([userId], map: "idx_quiz_records_user_id")
+  @@index([createdAt(sort: Desc)], map: "idx_quiz_records_created_at")
+  @@map("quiz_records")
+}
+
+
+model QuizRecordDetail {
+  id         String   @id @default(cuid())
+  recordId   String   @map("record_id")
+  questionId String   @map("question_id")
+  userAnswer Json?    @map("user_answer") @db.JsonB
+  isCorrect  Boolean  @default(false) @map("is_correct")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  record   QuizRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  question Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([recordId], map: "idx_quiz_record_details_record_id")
+  @@index([questionId], map: "idx_quiz_record_details_question_id")
+  @@map("quiz_record_details")
+}
+
+
+model UserSettings {
+  userId       String   @id @map("user_id")
+  aiProvider   String?  @map("ai_provider") @db.VarChar(50)
+  aiKey        String?  @map("ai_key") @db.VarChar(255)
+  soundEnabled Boolean  @default(true) @map("sound_enabled")
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_settings")
+}
+
+
+model UserCheckIn {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  checkInDate DateTime @map("check_in_date") @db.Date
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, checkInDate], map: "uk_user_check_ins_user_date")
+  @@index([userId], map: "idx_user_check_ins_user_id")
+  @@map("user_check_ins")
 }
 
 model Menu {
@@ -220,6 +386,14 @@ model User {
   
   /// 用户角色关联（多对多）
   userRoles  UserRole[]
+
+  knowledgeNodes     KnowledgeNode[]
+  notes              Note[]
+  questions          Question[]
+  userQuestionStats  UserQuestionStat[]
+  quizRecords        QuizRecord[]
+  userSettings       UserSettings?
+  userCheckIns       UserCheckIn[]
 
   // 索引定义
   @@index([deptId], map: "idx_users_dept_id")

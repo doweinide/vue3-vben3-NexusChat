@@ -53,6 +53,14 @@ model User {
   /// 用户角色关联（多对多）
   userRoles  UserRole[]
 
+  knowledgeNodes     KnowledgeNode[]
+  notes              Note[]
+  questions          Question[]
+  userQuestionStats  UserQuestionStat[]
+  quizRecords        QuizRecord[]
+  userSettings       UserSettings?
+  userCheckIns       UserCheckIn[]
+
   // 索引定义
   @@index([deptId], map: "idx_users_dept_id")
   @@index([status], map: "idx_users_status")
