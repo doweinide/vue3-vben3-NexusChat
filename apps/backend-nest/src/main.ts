@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import express from 'express';
 
 import { AppModule } from './app.module';
+import { runAutoGenerateApiTypes } from './hooks/auto-generate-api-types.hook';
 
 /**
  * 应用程序启动函数
@@ -71,6 +72,26 @@ async function bootstrap() {
     const pathCollector = app.get(PathCollector);
 
     SwaggerIntegration.setupSwagger(app, pathCollector); // 文档访问路径：/docs
+    // 自动生成api ts
+    await runAutoGenerateApiTypes({
+      app,
+      configService,
+      outputTargets: [
+        {
+          outputPath: path.resolve(
+            process.cwd(),
+            '../../playground/src/api/auto-api',
+          ),
+        },
+        {
+          outputPath: path.resolve(
+            process.cwd(),
+            '../../apps/h5-vue3/src/api/auto-api',
+          ),
+          outputTags: ['认证管理'],
+        },
+      ],
+    });
 
     console.log('[Bootstrap] Swagger documentation setup completed');
 

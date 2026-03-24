@@ -107,6 +107,13 @@ export interface GeneratorConfig {
   responseDataKey?: string;
 }
 
+export interface GeneratorOutputTarget {
+  config?: Partial<GeneratorConfig>;
+  createByTags?: boolean;
+  outputPath: string;
+  outputTags?: string[];
+}
+
 // 文件树节点
 export interface FileTreeNode {
   children?: FileTreeNode[];

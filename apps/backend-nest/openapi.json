@@ -4285,7 +4285,7 @@
     },
     "/api/system/menu/list": {
       "get": {
-        "summary": "获取菜单列表",
+        "summary": "获取菜单列表12",
         "description": "获取菜单列表，支持筛选条件",
         "tags": [
           "菜单管理"

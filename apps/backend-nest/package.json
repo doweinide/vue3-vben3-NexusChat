@@ -22,8 +22,7 @@
     "prisma:migrate": "npm run prisma:merge && npx prisma migrate dev",
     "prisma:reset": "npx prisma migrate reset",
     "prisma:seed": "ts-node prisma/seed.ts",
-    "prisma:studio": "npm run prisma:merge && npx prisma studio",
-    "gen:types": "ts-node -r tsconfig-paths/register scripts/generate-api-types.ts"
+    "prisma:studio": "npm run prisma:merge && npx prisma studio"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.1.0",
