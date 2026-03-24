@@ -73,6 +73,31 @@ export const DeleteKnowledgeNodeResponseSchema = createResponseSchema(
   '删除知识节点响应',
 );
 
+export const BatchMoveKnowledgeNodesRequestSchema = createSchema(
+  z.object({
+    items: z
+      .array(
+        z.object({
+          id: z.string().describe('节点ID'),
+          parentId: z.string().nullable().optional().describe('父节点ID'),
+          sortOrder: z.coerce.number().int().min(0).describe('排序值'),
+        }),
+      )
+      .min(1)
+      .describe('知识树节点移动列表'),
+  }),
+  'BatchMoveKnowledgeNodesRequest',
+  '知识树批量移动请求',
+);
+
+export const BatchMoveKnowledgeNodesResponseSchema = createResponseSchema(
+  z.object({
+    movedCount: z.number().int().describe('已移动节点数量'),
+  }),
+  'BatchMoveKnowledgeNodesResponse',
+  '知识树批量移动响应',
+);
+
 export const NoteEntitySchema = createSchema(
   z.object({
     id: z.string().describe('笔记ID'),

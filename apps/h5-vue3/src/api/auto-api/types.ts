@@ -287,6 +287,30 @@ export type post_knowledge_node_response = {
   children?: any[];
 };
 };
+export interface post_knowledge_node_batch_move_request {
+  body: {
+  /** 知识树节点移动列表 */
+  items: {
+  /** 节点ID */
+  id: string;
+  /** 父节点ID */
+  parentId?: string;
+  /** 排序值 */
+  sortOrder: number;
+}[];
+};
+}
+export type post_knowledge_node_batch_move_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 已移动节点数量 */
+  movedCount: number;
+};
+};
 export interface get_notes_request {
   params?: {
     page?: number;

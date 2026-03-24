@@ -99,6 +99,55 @@ export class LearningService {
     return ResponseBuilder.success(node, '创建知识节点成功');
   }
 
+  async batchMoveKnowledgeNodes(
+    userId: string,
+    payload: {
+      items: Array<{ id: string; parentId?: null | string; sortOrder: number }>;
+    },
+  ) {
+    const ids = payload.items.map((item) => item.id);
+    const uniqueIds = [...new Set(ids)];
+    const existed = await this.prisma.client.knowledgeNode.findMany({
+      where: { id: { in: uniqueIds }, userId },
+      select: { id: true },
+    });
+    if (existed.length !== uniqueIds.length) {
+      throw new NotFoundException('存在无效知识节点');
+    }
+
+    await this.prisma.client.$transaction(async (tx) => {
+      for (const item of payload.items) {
+        if (item.parentId && item.parentId === item.id) {
+          throw new BadRequestException('父节点不能为自身');
+        }
+        let level = 1;
+        if (item.parentId) {
+          const parent = await tx.knowledgeNode.findFirst({
+            where: { id: item.parentId, userId },
+            select: { level: true },
+          });
+          if (!parent) {
+            throw new BadRequestException('父节点不存在');
+          }
+          level = parent.level + 1;
+        }
+        await tx.knowledgeNode.update({
+          where: { id: item.id },
+          data: {
+            parentId: item.parentId ?? null,
+            sortOrder: item.sortOrder,
+            level,
+          },
+        });
+      }
+    });
+
+    return ResponseBuilder.success(
+      { movedCount: payload.items.length },
+      '批量移动知识节点成功',
+    );
+  }
+
   async createNote(
     userId: string,
     payload: {

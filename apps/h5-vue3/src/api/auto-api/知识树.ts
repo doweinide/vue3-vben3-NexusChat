@@ -1,5 +1,5 @@
 import { request } from '#/api/request';
-import type { delete_knowledge_node_id_request, delete_knowledge_node_id_response, get_knowledge_tree_response, post_knowledge_node_request, post_knowledge_node_response, put_knowledge_node_id_request, put_knowledge_node_id_response } from './types';
+import type { delete_knowledge_node_id_request, delete_knowledge_node_id_response, get_knowledge_tree_response, post_knowledge_node_batch_move_request, post_knowledge_node_batch_move_response, post_knowledge_node_request, post_knowledge_node_response, put_knowledge_node_id_request, put_knowledge_node_id_response } from './types';
 
 /**
  * 创建知识节点
@@ -8,6 +8,20 @@ import type { delete_knowledge_node_id_request, delete_knowledge_node_id_respons
 export const post_knowledge_node = async (params: post_knowledge_node_request, config?: any): Promise<post_knowledge_node_response['data']> => {
   const response = await request<post_knowledge_node_response['data']>({
     url: '/api/knowledge/node',
+    method: 'POST',
+    data: params.body,
+    ...config,
+  });
+  return response;
+};
+
+/**
+ * 批量移动知识节点
+ * 批量更新知识树节点的父级与排序
+ */
+export const post_knowledge_node_batch_move = async (params: post_knowledge_node_batch_move_request, config?: any): Promise<post_knowledge_node_batch_move_response['data']> => {
+  const response = await request<post_knowledge_node_batch_move_response['data']>({
+    url: '/api/knowledge/node/batch-move',
     method: 'POST',
     data: params.body,
     ...config,
