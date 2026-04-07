@@ -12,7 +12,6 @@ import { ResponseFormatInterceptor } from './interceptors/response-format.interc
 import { OpenApiGeneratorModule } from './modules/docs/openapi-generator/openapi-generator.module';
 import { AuthModule } from './modules/system/auth/auth.module';
 import { DepartmentModule } from './modules/system/department/department.module';
-import { LearningModule } from './modules/system/learning/learning.module';
 import { MenuModule } from './modules/system/menu/menu.module';
 import { RoleModule } from './modules/system/role/role.module';
 import { UploadModule } from './modules/system/upload/upload.module';
@@ -56,7 +55,6 @@ import { TestValidationController } from './test-validation.controller';
     UserModule, // 用户管理
     AuthModule, // 认证授权
     DepartmentModule, // 部门管理
-    LearningModule,
     MenuModule, // 菜单管理
     RoleModule, // 角色管理
     OpenApiGeneratorModule, // OpenAPI 类型生成器

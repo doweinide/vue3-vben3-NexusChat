@@ -10,6 +10,6 @@ export const overridesPreferences = defineOverridesPreferences({
   app: {
     accessMode: 'frontend',
     name: import.meta.env.VITE_APP_TITLE,
-    defaultHomePath: '/brain/home',
+    defaultHomePath: '/system/menu',
   },
 });
