@@ -4,3 +4,5 @@ export * from "./types";
 export * from "./system";
 export * from "./test";
 export * from "./auth";
+export * from "./聊天管理";
+export * from "./IM好友";

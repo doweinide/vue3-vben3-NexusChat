@@ -50,6 +50,7 @@
     "dayjs": "catalog:",
     "json-bigint": "catalog:",
     "pinia": "catalog:",
+    "socket.io-client": "^4.8.1",
     "vue": "catalog:",
     "vue-router": "catalog:"
   },

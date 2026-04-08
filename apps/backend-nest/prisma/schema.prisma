@@ -4,7 +4,7 @@
  * 此文件由 merge.js 脚本自动生成，请勿手动编辑
  * 如需修改，请编辑 prisma/schemas 目录下的对应文件
  * 
- * 生成时间: 2026/4/7 14:07:16
+ * 生成时间: 2026/4/8 16:44:16
  * 
  * 更多信息请参考: https://pris.ly/d/prisma-schema
  */
@@ -24,6 +24,193 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  type          Int       @db.SmallInt
+  name          String?   @db.VarChar(100)
+  avatar        String?   @db.VarChar(500)
+  uniqueKey     String?   @unique @map("unique_key")
+  isStranger    Boolean   @default(true) @map("is_stranger")
+  canChat       Boolean   @default(false) @map("can_chat")
+  lastMessageId String?   @map("last_message_id")
+  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  participants ConversationParticipant[]
+  messages     Message[]
+  settings     ConversationSetting[]
+
+  @@index([lastMessageAt(sort: Desc)], map: "idx_conversations_last_message_at")
+  @@index([createdAt(sort: Desc)], map: "idx_conversations_created_at")
+  @@map("conversations")
+}
+
+
+model ConversationParticipant {
+  id                  String   @id @default(cuid())
+  conversationId      String   @map("conversation_id")
+  userId              String   @map("user_id")
+  lastReadMessageId   String?  @map("last_read_message_id")
+  unreadCount         Int      @default(0)
+  isPinned            Boolean  @default(false) @map("is_pinned")
+  mute                Boolean  @default(false)
+  isDeleted           Boolean  @default(false) @map("is_deleted")
+  hasSentFirstMessage Boolean  @default(false) @map("has_sent_first_message")
+  role                Int?     @db.SmallInt
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId], map: "uk_conversation_participant")
+  @@index([userId], map: "idx_conversation_participants_user_id")
+  @@index([conversationId], map: "idx_conversation_participants_conversation_id")
+  @@map("conversation_participants")
+}
+
+
+model Message {
+  id               String   @id @default(cuid())
+  conversationId   String   @map("conversation_id")
+  senderId         String   @map("sender_id")
+  clientMsgId      String?  @map("client_msg_id") @db.VarChar(64)
+  type             Int      @db.SmallInt
+  content          Json
+  status           Int      @default(2) @db.SmallInt
+  isRecalled       Boolean  @default(false) @map("is_recalled")
+  replyToMessageId String?  @map("reply_to_message_id")
+  sentAt           DateTime @default(now()) @map("sent_at") @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  readReceipts MessageReadReceipt[]
+  attachments  MessageAttachment[]
+
+  @@index([conversationId, sentAt(sort: Desc)], map: "idx_messages_conversation_sent_at")
+  @@index([senderId], map: "idx_messages_sender_id")
+  @@unique([senderId, clientMsgId], map: "uk_messages_sender_client_msg_id")
+  @@map("messages")
+}
+
+
+model MessageReadReceipt {
+  id        String   @id @default(cuid())
+  messageId String   @map("message_id")
+  userId    String   @map("user_id")
+  readAt    DateTime @default(now()) @map("read_at") @db.Timestamptz(6)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId], map: "uk_message_read_receipt")
+  @@index([userId], map: "idx_message_read_receipts_user_id")
+  @@map("message_read_receipts")
+}
+
+
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String   @map("message_id")
+  url       String   @db.VarChar(1000)
+  fileName  String?  @map("file_name") @db.VarChar(255)
+  size      Int?
+  mimeType  String?  @map("mime_type") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId], map: "idx_message_attachments_message_id")
+  @@map("message_attachments")
+}
+
+
+model ConversationSetting {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  conversationId String   @map("conversation_id")
+  draft          String?
+  showUnread     Boolean  @default(true) @map("show_unread")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, conversationId], map: "uk_conversation_setting")
+  @@map("conversation_settings")
+}
+
+
+model Friendship {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  friendId    String   @map("friend_id")
+  requesterId String   @map("requester_id")
+  status      Int      @db.SmallInt
+  remark      String?  @db.VarChar(100)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      User @relation("UserFriendships", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User @relation("FriendFriendships", fields: [friendId], references: [id], onDelete: Cascade)
+  requester User @relation("RequesterFriendships", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId], map: "uk_friendships_user_friend")
+  @@index([friendId], map: "idx_friendships_friend_id")
+  @@index([requesterId], map: "idx_friendships_requester_id")
+  @@map("friendships")
+}
+
+
+model FriendRequest {
+  id         String   @id @default(cuid())
+  fromUserId String   @map("from_user_id")
+  toUserId   String   @map("to_user_id")
+  message    String?  @db.VarChar(500)
+  status     Int      @default(0) @db.SmallInt
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  fromUser User @relation("FriendRequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("FriendRequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([toUserId, status], map: "idx_friend_requests_to_user_status")
+  @@map("friend_requests")
+}
+
+
+model Blocklist {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  blockedUserId String   @map("blocked_user_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user        User @relation("BlocklistUser", fields: [userId], references: [id], onDelete: Cascade)
+  blockedUser User @relation("BlocklistBlockedUser", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, blockedUserId], map: "uk_blocklist_user_blocked_user")
+  @@map("blocklist")
+}
+
+
+model SystemMessage {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  type      Int      @db.SmallInt
+  content   Json
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead], map: "idx_system_messages_user_read")
+  @@map("system_messages")
 }
 
 model Department {
@@ -220,6 +407,23 @@ model User {
 
   /// 用户角色关联（多对多）
   userRoles  UserRole[]
+
+  /// 会话参与关系
+  conversationParticipants ConversationParticipant[]
+
+  /// 发送的消息
+  sentMessages Message[] @relation("MessageSender")
+
+  friendships         Friendship[]       @relation("UserFriendships")
+  friendOf            Friendship[]       @relation("FriendFriendships")
+  requestedFriendship Friendship[]       @relation("RequesterFriendships")
+  sentFriendRequests  FriendRequest[]    @relation("FriendRequestFrom")
+  recvFriendRequests  FriendRequest[]    @relation("FriendRequestTo")
+  blocklist           Blocklist[]        @relation("BlocklistUser")
+  blockedBy           Blocklist[]        @relation("BlocklistBlockedUser")
+  readReceipts        MessageReadReceipt[]
+  conversationSetting ConversationSetting[]
+  systemMessages      SystemMessage[]
 
 
   // 索引定义

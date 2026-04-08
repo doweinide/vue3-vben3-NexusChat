@@ -11,7 +11,9 @@ import { PathCollector } from './config/path-collector';
 import { ResponseFormatInterceptor } from './interceptors/response-format.interceptor';
 import { OpenApiGeneratorModule } from './modules/docs/openapi-generator/openapi-generator.module';
 import { AuthModule } from './modules/system/auth/auth.module';
+import { ChatModule } from './modules/system/chat/chat.module';
 import { DepartmentModule } from './modules/system/department/department.module';
+import { FriendModule } from './modules/system/friend/friend.module';
 import { MenuModule } from './modules/system/menu/menu.module';
 import { RoleModule } from './modules/system/role/role.module';
 import { UploadModule } from './modules/system/upload/upload.module';
@@ -54,6 +56,8 @@ import { TestValidationController } from './test-validation.controller';
     // 业务模块
     UserModule, // 用户管理
     AuthModule, // 认证授权
+    ChatModule,
+    FriendModule,
     DepartmentModule, // 部门管理
     MenuModule, // 菜单管理
     RoleModule, // 角色管理

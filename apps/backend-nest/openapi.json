@@ -2747,6 +2747,3779 @@
         }
       }
     },
+    "/api/chats/{id}/messages": {
+      "delete": {
+        "summary": "清空会话消息",
+        "description": "删除指定会话下的全部消息",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_clearMessages",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "deletedCount": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "删除消息数量"
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "deletedCount"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "发送消息",
+        "description": "向指定会话发送文本/图片/文件/系统消息",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_createMessage",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientMsgId": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "description": "客户端消息ID，建议前端生成用于幂等"
+                  },
+                  "type": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "description": "消息类型"
+                  },
+                  "content": {
+                    "nullable": true,
+                    "description": "消息内容"
+                  },
+                  "replyToMessageId": {
+                    "type": "string",
+                    "description": "引用消息ID"
+                  }
+                },
+                "required": [
+                  "type"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "消息ID"
+                        },
+                        "conversationId": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "senderId": {
+                          "type": "string",
+                          "description": "发送者用户ID"
+                        },
+                        "clientMsgId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "客户端消息ID（幂等键）"
+                        },
+                        "type": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 5,
+                          "description": "消息类型"
+                        },
+                        "content": {
+                          "nullable": true,
+                          "description": "消息内容"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "消息状态"
+                        },
+                        "isRecalled": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否撤回"
+                        },
+                        "replyToMessageId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "引用消息ID"
+                        },
+                        "sentAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "发送时间"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "senderId",
+                        "type",
+                        "status",
+                        "sentAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats": {
+      "post": {
+        "summary": "创建会话",
+        "description": "支持创建单聊和群聊",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2,
+                    "description": "会话类型"
+                  },
+                  "uniqueKey": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "私聊唯一键"
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100,
+                    "description": "会话名称"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500,
+                    "description": "会话头像"
+                  },
+                  "isStranger": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "default": true,
+                    "description": "是否陌生人会话"
+                  },
+                  "canChat": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "default": false,
+                    "description": "是否可继续聊天"
+                  },
+                  "participantUserIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "description": "参与会话的用户ID列表（不包含当前用户也可）"
+                  }
+                },
+                "required": [
+                  "type",
+                  "participantUserIds"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "type": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2,
+                          "description": "会话类型"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "会话名称"
+                        },
+                        "avatar": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "会话头像"
+                        },
+                        "uniqueKey": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "私聊唯一键"
+                        },
+                        "isStranger": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否陌生人会话"
+                        },
+                        "canChat": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否可继续聊天"
+                        },
+                        "lastMessageId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "最后一条消息ID"
+                        },
+                        "lastMessageAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "最后消息时间"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "type",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "分页查询会话列表",
+        "description": "支持按会话类型与关键词筛选当前用户可见会话",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_findAll",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1,
+              "description": "页码，从1开始"
+            },
+            "required": false,
+            "description": "页码，从1开始",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "description": "每页数量，最大100条"
+            },
+            "required": false,
+            "description": "每页数量，最大100条",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "关键词搜索"
+            },
+            "required": false,
+            "description": "关键词搜索",
+            "name": "keyword",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "description": "按会话类型筛选"
+            },
+            "required": false,
+            "description": "按会话类型筛选",
+            "name": "type",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "会话ID"
+                              },
+                              "type": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2,
+                                "description": "会话类型"
+                              },
+                              "name": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "会话名称"
+                              },
+                              "avatar": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "会话头像"
+                              },
+                              "uniqueKey": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "私聊唯一键"
+                              },
+                              "isStranger": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否陌生人会话"
+                              },
+                              "canChat": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否可继续聊天"
+                              },
+                              "lastMessageId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "最后一条消息ID"
+                              },
+                              "lastMessageAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "最后消息时间"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "更新时间"
+                              },
+                              "preview": {
+                                "type": "string",
+                                "description": "会话预览"
+                              },
+                              "unreadCount": {
+                                "type": "integer",
+                                "nullable": true,
+                                "minimum": 0,
+                                "description": "当前用户未读数"
+                              },
+                              "participantId": {
+                                "type": "string",
+                                "description": "当前用户在会话中的成员ID"
+                              },
+                              "lastReadMessageId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "当前用户最后已读消息ID"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type",
+                              "createdAt",
+                              "updatedAt",
+                              "preview",
+                              "unreadCount",
+                              "participantId"
+                            ]
+                          },
+                          "description": "数据列表"
+                        },
+                        "total": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总记录数"
+                        },
+                        "page": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "当前页码"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "每页数量"
+                        },
+                        "totalPages": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总页数"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{id}": {
+      "get": {
+        "summary": "获取会话详情",
+        "description": "根据会话ID获取会话信息和消息列表",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_findOne",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversation": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "会话ID"
+                            },
+                            "type": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 2,
+                              "description": "会话类型"
+                            },
+                            "name": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "会话名称"
+                            },
+                            "avatar": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "会话头像"
+                            },
+                            "uniqueKey": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "私聊唯一键"
+                            },
+                            "isStranger": {
+                              "type": "boolean",
+                              "nullable": true,
+                              "description": "是否陌生人会话"
+                            },
+                            "canChat": {
+                              "type": "boolean",
+                              "nullable": true,
+                              "description": "是否可继续聊天"
+                            },
+                            "lastMessageId": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "最后一条消息ID"
+                            },
+                            "lastMessageAt": {
+                              "type": "string",
+                              "nullable": true,
+                              "format": "date",
+                              "description": "最后消息时间"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "nullable": true,
+                              "format": "date",
+                              "description": "创建时间"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "nullable": true,
+                              "format": "date",
+                              "description": "更新时间"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "type",
+                            "createdAt",
+                            "updatedAt"
+                          ],
+                          "description": "会话信息"
+                        },
+                        "participants": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "会话成员ID"
+                              },
+                              "conversationId": {
+                                "type": "string",
+                                "description": "会话ID"
+                              },
+                              "userId": {
+                                "type": "string",
+                                "description": "用户ID"
+                              },
+                              "lastReadMessageId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "最后已读消息ID"
+                              },
+                              "unreadCount": {
+                                "type": "integer",
+                                "nullable": true,
+                                "minimum": 0,
+                                "description": "未读消息数"
+                              },
+                              "isPinned": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否置顶"
+                              },
+                              "mute": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否免打扰"
+                              },
+                              "isDeleted": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否删除会话"
+                              },
+                              "hasSentFirstMessage": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否已发送首条消息"
+                              },
+                              "role": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "成员角色"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "更新时间"
+                              },
+                              "user": {
+                                "type": "object",
+                                "nullable": true,
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "用户ID"
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "description": "用户名"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "昵称"
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "头像"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username"
+                                ],
+                                "description": "成员用户信息"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "conversationId",
+                              "userId",
+                              "unreadCount",
+                              "createdAt",
+                              "updatedAt"
+                            ]
+                          },
+                          "description": "会话成员"
+                        },
+                        "messages": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "消息ID"
+                              },
+                              "conversationId": {
+                                "type": "string",
+                                "description": "会话ID"
+                              },
+                              "senderId": {
+                                "type": "string",
+                                "description": "发送者用户ID"
+                              },
+                              "clientMsgId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "客户端消息ID（幂等键）"
+                              },
+                              "type": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 5,
+                                "description": "消息类型"
+                              },
+                              "content": {
+                                "nullable": true,
+                                "description": "消息内容"
+                              },
+                              "status": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "消息状态"
+                              },
+                              "isRecalled": {
+                                "type": "boolean",
+                                "nullable": true,
+                                "description": "是否撤回"
+                              },
+                              "replyToMessageId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "引用消息ID"
+                              },
+                              "sentAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "发送时间"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "更新时间"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "conversationId",
+                              "senderId",
+                              "type",
+                              "status",
+                              "sentAt",
+                              "createdAt",
+                              "updatedAt"
+                            ]
+                          },
+                          "description": "消息列表"
+                        }
+                      },
+                      "required": [
+                        "conversation",
+                        "participants",
+                        "messages"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "删除会话",
+        "description": "当前用户退出会话；若会话无成员则自动删除",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_remove",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "message": {
+                          "type": "string",
+                          "description": "删除结果说明"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "message"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "更新会话",
+        "description": "更新会话基础信息（名称、头像）",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_update",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 100,
+                    "description": "会话名称"
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 500,
+                    "description": "会话头像"
+                  },
+                  "canChat": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "description": "是否允许继续聊天"
+                  },
+                  "isStranger": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "description": "是否陌生人会话"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "type": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2,
+                          "description": "会话类型"
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "会话名称"
+                        },
+                        "avatar": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "会话头像"
+                        },
+                        "uniqueKey": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "私聊唯一键"
+                        },
+                        "isStranger": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否陌生人会话"
+                        },
+                        "canChat": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否可继续聊天"
+                        },
+                        "lastMessageId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "最后一条消息ID"
+                        },
+                        "lastMessageAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "最后消息时间"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "type",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chats/{id}/read": {
+      "patch": {
+        "summary": "标记会话已读",
+        "description": "更新当前用户在会话中的最后已读游标",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_markRead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lastReadMessageId": {
+                    "type": "string",
+                    "description": "已读到的消息ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "会话成员ID"
+                        },
+                        "conversationId": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "userId": {
+                          "type": "string",
+                          "description": "用户ID"
+                        },
+                        "lastReadMessageId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "最后已读消息ID"
+                        },
+                        "unreadCount": {
+                          "type": "integer",
+                          "nullable": true,
+                          "minimum": 0,
+                          "description": "未读消息数"
+                        },
+                        "isPinned": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否置顶"
+                        },
+                        "mute": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否免打扰"
+                        },
+                        "isDeleted": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否删除会话"
+                        },
+                        "hasSentFirstMessage": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否已发送首条消息"
+                        },
+                        "role": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "成员角色"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        },
+                        "user": {
+                          "type": "object",
+                          "nullable": true,
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "description": "用户ID"
+                            },
+                            "username": {
+                              "type": "string",
+                              "description": "用户名"
+                            },
+                            "name": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "昵称"
+                            },
+                            "avatar": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "头像"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "username"
+                          ],
+                          "description": "成员用户信息"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "userId",
+                        "unreadCount",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/requests/{id}/approve": {
+      "patch": {
+        "summary": "同意好友申请",
+        "description": "同意收到的好友申请并建立双向好友关系",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_approveRequest",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "好友申请ID"
+                        },
+                        "fromUserId": {
+                          "type": "string",
+                          "description": "申请发起用户ID"
+                        },
+                        "toUserId": {
+                          "type": "string",
+                          "description": "申请接收用户ID"
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "申请留言"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "申请状态"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "fromUserId",
+                        "toUserId",
+                        "status",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/blocks/{targetUserId}": {
+      "post": {
+        "summary": "拉黑用户",
+        "description": "拉黑目标用户并断开好友关系",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_blockUser",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "目标用户ID"
+            },
+            "required": true,
+            "description": "目标用户ID",
+            "name": "targetUserId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "targetUserId": {
+                          "type": "string",
+                          "description": "目标用户ID"
+                        },
+                        "blocked": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否已拉黑"
+                        }
+                      },
+                      "required": [
+                        "targetUserId"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "取消拉黑用户",
+        "description": "将目标用户从黑名单移除",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_unblockUser",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "目标用户ID"
+            },
+            "required": true,
+            "description": "目标用户ID",
+            "name": "targetUserId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "targetUserId": {
+                          "type": "string",
+                          "description": "目标用户ID"
+                        },
+                        "blocked": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否已拉黑"
+                        }
+                      },
+                      "required": [
+                        "targetUserId"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends": {
+      "get": {
+        "summary": "分页查询好友列表",
+        "description": "按关键词分页查询当前登录用户好友",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_findAll",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1,
+              "description": "页码"
+            },
+            "required": false,
+            "description": "页码",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "description": "每页数量"
+            },
+            "required": false,
+            "description": "每页数量",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "关键词搜索（用户名/昵称）"
+            },
+            "required": false,
+            "description": "关键词搜索（用户名/昵称）",
+            "name": "keyword",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "好友关系ID"
+                              },
+                              "userId": {
+                                "type": "string",
+                                "description": "用户ID"
+                              },
+                              "friendId": {
+                                "type": "string",
+                                "description": "好友用户ID"
+                              },
+                              "requesterId": {
+                                "type": "string",
+                                "description": "申请发起用户ID"
+                              },
+                              "status": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "关系状态"
+                              },
+                              "remark": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "好友备注"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "更新时间"
+                              },
+                              "friend": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "用户ID"
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "description": "用户名"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "昵称"
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "头像"
+                                  },
+                                  "status": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "用户状态"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "status"
+                                ],
+                                "description": "好友用户信息"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "userId",
+                              "friendId",
+                              "requesterId",
+                              "status",
+                              "createdAt",
+                              "updatedAt",
+                              "friend"
+                            ]
+                          },
+                          "description": "数据列表"
+                        },
+                        "total": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总记录数"
+                        },
+                        "page": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "当前页码"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "每页数量"
+                        },
+                        "totalPages": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总页数"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/blocks": {
+      "get": {
+        "summary": "分页查询黑名单",
+        "description": "查询当前用户拉黑列表",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_listBlocks",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1,
+              "description": "页码"
+            },
+            "required": false,
+            "description": "页码",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "description": "每页数量"
+            },
+            "required": false,
+            "description": "每页数量",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "关键词搜索（用户名/昵称）"
+            },
+            "required": false,
+            "description": "关键词搜索（用户名/昵称）",
+            "name": "keyword",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "黑名单记录ID"
+                              },
+                              "userId": {
+                                "type": "string",
+                                "description": "用户ID"
+                              },
+                              "blockedUserId": {
+                                "type": "string",
+                                "description": "被拉黑用户ID"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "blockedUser": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "用户ID"
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "description": "用户名"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "昵称"
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "头像"
+                                  },
+                                  "status": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "用户状态"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "status"
+                                ],
+                                "description": "被拉黑用户信息"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "userId",
+                              "blockedUserId",
+                              "createdAt",
+                              "blockedUser"
+                            ]
+                          },
+                          "description": "数据列表"
+                        },
+                        "total": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总记录数"
+                        },
+                        "page": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "当前页码"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "每页数量"
+                        },
+                        "totalPages": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总页数"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/requests": {
+      "get": {
+        "summary": "分页查询好友申请",
+        "description": "查询收到或发出的好友申请",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_listRequests",
+        "parameters": [
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1,
+              "description": "页码"
+            },
+            "required": false,
+            "description": "页码",
+            "name": "page",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "description": "每页数量"
+            },
+            "required": false,
+            "description": "每页数量",
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "received",
+                "sent"
+              ],
+              "default": "received",
+              "description": "查看收到或发出的申请"
+            },
+            "required": false,
+            "description": "查看收到或发出的申请",
+            "name": "direction",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "nullable": true,
+              "minimum": 0,
+              "maximum": 2,
+              "description": "申请状态筛选"
+            },
+            "required": false,
+            "description": "申请状态筛选",
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "好友申请ID"
+                              },
+                              "fromUserId": {
+                                "type": "string",
+                                "description": "申请发起用户ID"
+                              },
+                              "toUserId": {
+                                "type": "string",
+                                "description": "申请接收用户ID"
+                              },
+                              "message": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "申请留言"
+                              },
+                              "status": {
+                                "type": "integer",
+                                "nullable": true,
+                                "description": "申请状态"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "创建时间"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "nullable": true,
+                                "format": "date",
+                                "description": "更新时间"
+                              },
+                              "fromUser": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "用户ID"
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "description": "用户名"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "昵称"
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "头像"
+                                  },
+                                  "status": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "用户状态"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "status"
+                                ],
+                                "description": "申请人信息"
+                              },
+                              "toUser": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "用户ID"
+                                  },
+                                  "username": {
+                                    "type": "string",
+                                    "description": "用户名"
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "昵称"
+                                  },
+                                  "avatar": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "description": "头像"
+                                  },
+                                  "status": {
+                                    "type": "integer",
+                                    "nullable": true,
+                                    "description": "用户状态"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "username",
+                                  "status"
+                                ],
+                                "description": "接收人信息"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fromUserId",
+                              "toUserId",
+                              "status",
+                              "createdAt",
+                              "updatedAt",
+                              "fromUser",
+                              "toUser"
+                            ]
+                          },
+                          "description": "数据列表"
+                        },
+                        "total": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总记录数"
+                        },
+                        "page": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "当前页码"
+                        },
+                        "limit": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "每页数量"
+                        },
+                        "totalPages": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "总页数"
+                        }
+                      },
+                      "required": [
+                        "items",
+                        "total",
+                        "page",
+                        "limit",
+                        "totalPages"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "发送好友申请",
+        "description": "向目标用户发起好友申请",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_sendRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "toUserId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "申请目标用户ID"
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "申请留言"
+                  }
+                },
+                "required": [
+                  "toUserId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "好友申请ID"
+                        },
+                        "fromUserId": {
+                          "type": "string",
+                          "description": "申请发起用户ID"
+                        },
+                        "toUserId": {
+                          "type": "string",
+                          "description": "申请接收用户ID"
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "申请留言"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "申请状态"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "fromUserId",
+                        "toUserId",
+                        "status",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/requests/{id}/reject": {
+      "patch": {
+        "summary": "拒绝好友申请",
+        "description": "拒绝收到的好友申请",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_rejectRequest",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "好友申请ID"
+                        },
+                        "fromUserId": {
+                          "type": "string",
+                          "description": "申请发起用户ID"
+                        },
+                        "toUserId": {
+                          "type": "string",
+                          "description": "申请接收用户ID"
+                        },
+                        "message": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "申请留言"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "申请状态"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "fromUserId",
+                        "toUserId",
+                        "status",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/{friendId}": {
+      "delete": {
+        "summary": "删除好友",
+        "description": "双向解除好友关系",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_remove",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "好友用户ID"
+            },
+            "required": true,
+            "description": "好友用户ID",
+            "name": "friendId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "friendId": {
+                          "type": "string",
+                          "description": "好友用户ID"
+                        },
+                        "removedCount": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "删除关系数量"
+                        }
+                      },
+                      "required": [
+                        "friendId",
+                        "removedCount"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/im/friends/{friendId}/remark": {
+      "patch": {
+        "summary": "更新好友备注",
+        "description": "更新当前用户对好友的备注",
+        "tags": [
+          "IM好友"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "FriendController_updateRemark",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "好友用户ID"
+            },
+            "required": true,
+            "description": "好友用户ID",
+            "name": "friendId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "remark": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "好友备注"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "好友关系ID"
+                        },
+                        "userId": {
+                          "type": "string",
+                          "description": "用户ID"
+                        },
+                        "friendId": {
+                          "type": "string",
+                          "description": "好友用户ID"
+                        },
+                        "requesterId": {
+                          "type": "string",
+                          "description": "申请发起用户ID"
+                        },
+                        "status": {
+                          "type": "integer",
+                          "nullable": true,
+                          "description": "关系状态"
+                        },
+                        "remark": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "好友备注"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "创建时间"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "更新时间"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "userId",
+                        "friendId",
+                        "requesterId",
+                        "status",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/dept": {
       "post": {
         "summary": "创建部门",

@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus | Web Chat</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tailwind Config for Custom Colors/Fonts -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Bricolage Grotesque"', 'sans-serif'],
+                    },
+                    colors: {
+                        rose: {
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                        },
+                        violet: {
+                            400: '#a78bfa',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #030712; /* gray-950 */
+            background-image:
+                radial-gradient(at 0% 0%, rgba(244, 63, 94, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #f9fafb;
+            overflow: hidden;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-inner {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Animations */
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fade-in-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+
+        .message-in {
+            transform-origin: left bottom;
+            animation: message-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .message-out {
+            transform-origin: right bottom;
+            animation: message-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        @keyframes message-pop {
+            0% { opacity: 0; transform: scale(0.9) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #f43f5e, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.4;
+            animation: float 10s infinite alternate ease-in-out;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, -50px) scale(1.1); }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex items-center justify-center p-4 sm:p-8 font-sans">
+    <!-- Background glowing blobs -->
+    <div class="blob bg-rose-600 w-96 h-96 rounded-full top-[-10%] left-[-10%]"></div>
+    <div class="blob bg-violet-600 w-96 h-96 rounded-full bottom-[-10%] right-[-10%]" style="animation-delay: -5s;"></div>
+
+    <!-- Main Container -->
+    <div class="glass-panel w-full max-w-6xl h-full max-h-[900px] rounded-[2.5rem] flex overflow-hidden shadow-2xl relative z-10 animate-fade-in border border-white/10">
+
+        <!-- Sidebar -->
+        <aside class="w-80 border-r border-white/5 flex flex-col glass-inner hidden md:flex shrink-0">
+            <!-- Header -->
+            <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                <h1 class="font-display text-2xl font-bold tracking-tight">Nexus<span class="gradient-text">Chat</span></h1>
+                <button class="p-2 rounded-full hover:bg-white/10 transition-colors cursor-pointer group">
+                    <i data-lucide="edit" class="w-5 h-5 text-gray-400 group-hover:text-white transition-colors"></i>
+                </button>
+            </div>
+
+            <!-- Search -->
+            <div class="p-4">
+                <div class="relative group">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 group-focus-within:text-rose-400 transition-colors"></i>
+                    <input type="text" placeholder="Search messages..."
+                        class="w-full bg-white/5 border border-white/10 rounded-2xl py-3 pl-11 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-transparent transition-all placeholder-gray-500 text-gray-200">
+                </div>
+            </div>
+
+            <!-- Chat List -->
+            <div class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Chat Item Active -->
+                <div class="flex items-center gap-4 p-3 rounded-2xl bg-white/10 cursor-pointer border border-white/5 transition-all animate-fade-in">
+                    <div class="relative">
+                        <img src="https://i.pravatar.cc/150?img=32" alt="Avatar" class="w-12 h-12 rounded-full object-cover ring-2 ring-rose-500/50 p-0.5">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-[#111827]"></div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h3 class="font-semibold text-sm truncate text-white">Elena Rostova</h3>
+                            <span class="text-xs text-rose-400 font-medium">10:42 AM</span>
+                        </div>
+                        <p class="text-xs text-gray-300 truncate">The new designs look absolutely breathtaking! ✨</p>
+                    </div>
+                    <div class="w-2 h-2 bg-rose-500 rounded-full shadow-[0_0_8px_rgba(244,63,94,0.8)] shrink-0"></div>
+                </div>
+
+                <!-- Chat Item -->
+                <div class="flex items-center gap-4 p-3 rounded-2xl hover:bg-white/5 cursor-pointer transition-all animate-fade-in delay-100 group">
+                    <div class="relative">
+                        <img src="https://i.pravatar.cc/150?img=11" alt="Avatar" class="w-12 h-12 rounded-full object-cover group-hover:ring-2 ring-white/20 transition-all p-0.5">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h3 class="font-semibold text-sm text-gray-300 group-hover:text-white transition-colors">Marcus Chen</h3>
+                            <span class="text-xs text-gray-500">Yesterday</span>
+                        </div>
+                        <p class="text-xs text-gray-500 truncate group-hover:text-gray-400 transition-colors">Let's sync up on the API integration tomorrow.</p>
+                    </div>
+                </div>
+
+                <!-- Chat Item -->
+                <div class="flex items-center gap-4 p-3 rounded-2xl hover:bg-white/5 cursor-pointer transition-all animate-fade-in delay-200 group">
+                    <div class="relative">
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-bold text-lg group-hover:ring-2 ring-white/20 transition-all p-0.5 shadow-lg">
+                            D
+                        </div>
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-[#111827]"></div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h3 class="font-semibold text-sm text-gray-300 group-hover:text-white transition-colors">Design Team</h3>
+                            <span class="text-xs text-gray-500">Tuesday</span>
+                        </div>
+                        <p class="text-xs text-gray-500 truncate group-hover:text-gray-400 transition-colors">Sarah: Uploaded the new assets.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Profile (Bottom) -->
+            <div class="p-4 border-t border-white/5 bg-black/20 mt-auto flex items-center gap-3">
+                <img src="https://i.pravatar.cc/150?img=68" alt="My Profile" class="w-10 h-10 rounded-full object-cover">
+                <div class="flex-1">
+                    <div class="text-sm font-semibold text-white">Alex Mercer</div>
+                    <div class="text-xs text-emerald-400 flex items-center gap-1.5 mt-0.5">
+                        <div class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_5px_rgba(52,211,153,0.8)]"></div>
+                        <span class="font-medium tracking-wide">Online</span>
+                    </div>
+                </div>
+                <button class="p-2 hover:bg-white/10 rounded-full transition-colors group">
+                    <i data-lucide="settings" class="w-4 h-4 text-gray-400 group-hover:text-white transition-colors"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="flex-1 flex flex-col bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wMykiLz48L3N2Zz4=')]">
+
+            <!-- Chat Header -->
+            <header class="h-20 border-b border-white/5 px-6 flex items-center justify-between bg-black/20 backdrop-blur-md z-10 shrink-0">
+                <div class="flex items-center gap-4">
+                    <button class="md:hidden p-2 -ml-2 hover:bg-white/10 rounded-full transition-colors">
+                        <i data-lucide="menu" class="w-5 h-5 text-gray-300"></i>
+                    </button>
+                    <div class="relative">
+                        <img src="https://i.pravatar.cc/150?img=32" alt="Elena" class="w-10 h-10 rounded-full object-cover ring-1 ring-white/10">
+                        <div class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-[#111827]"></div>
+                    </div>
+                    <div>
+                        <h2 class="font-display font-bold text-lg leading-tight text-white">Elena Rostova</h2>
+                        <p class="text-xs text-emerald-400 font-medium tracking-wide mt-0.5">Typing...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <button class="p-2.5 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-rose-400 hover:text-rose-300">
+                        <i data-lucide="phone" class="w-4 h-4"></i>
+                    </button>
+                    <button class="p-2.5 bg-white/5 hover:bg-white/10 rounded-full transition-colors text-violet-400 hover:text-violet-300">
+                        <i data-lucide="video" class="w-4 h-4"></i>
+                    </button>
+                    <div class="w-px h-6 bg-white/10 mx-1 hidden sm:block"></div>
+                    <button class="p-2.5 hover:bg-white/10 rounded-full transition-colors text-gray-400 hover:text-white hidden sm:block">
+                        <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Messages Area -->
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6" id="chat-messages">
+                <!-- Date Divider -->
+                <div class="flex items-center justify-center animate-fade-in">
+                    <span class="text-xs font-medium text-gray-400 bg-black/40 px-4 py-1.5 rounded-full border border-white/5 backdrop-blur-sm">Today</span>
+                </div>
+
+                <!-- Received Message -->
+                <div class="flex gap-4 max-w-[90%] sm:max-w-[75%] message-in opacity-0" style="animation-delay: 0.1s;">
+                    <img src="https://i.pravatar.cc/150?img=32" alt="Elena" class="w-8 h-8 rounded-full object-cover self-end mb-1 hidden sm:block ring-1 ring-white/10">
+                    <div class="flex flex-col gap-1">
+                        <div class="bg-white/10 backdrop-blur-md border border-white/10 text-gray-100 p-4 rounded-3xl rounded-bl-sm shadow-sm hover:bg-white/15 transition-colors">
+                            <p class="text-sm leading-relaxed">Hey Alex! Did you get a chance to look at the new interactive prototypes?</p>
+                        </div>
+                        <span class="text-[10px] text-gray-500 ml-2 font-medium">10:38 AM</span>
+                    </div>
+                </div>
+
+                <!-- Sent Message -->
+                <div class="flex gap-4 max-w-[90%] sm:max-w-[75%] ml-auto message-out opacity-0" style="animation-delay: 0.2s;">
+                    <div class="flex flex-col gap-1 items-end w-full">
+                        <div class="bg-gradient-to-br from-rose-500 to-violet-600 text-white p-4 rounded-3xl rounded-br-sm shadow-lg shadow-rose-500/20 border border-white/10 hover:shadow-rose-500/30 transition-shadow">
+                            <p class="text-sm leading-relaxed">Yes! I just went through them. The glassmorphism effects are stunning. 🔥</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 mr-2">
+                            <span class="text-[10px] text-gray-400 font-medium">10:40 AM</span>
+                            <i data-lucide="check-check" class="w-3.5 h-3.5 text-rose-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Received Message (Image) -->
+                <div class="flex gap-4 max-w-[90%] sm:max-w-[75%] message-in opacity-0" style="animation-delay: 0.3s;">
+                    <img src="https://i.pravatar.cc/150?img=32" alt="Elena" class="w-8 h-8 rounded-full object-cover self-end mb-1 hidden sm:block ring-1 ring-white/10">
+                    <div class="flex flex-col gap-1">
+                        <div class="bg-white/10 backdrop-blur-md border border-white/10 p-2 rounded-3xl rounded-bl-sm shadow-sm group cursor-pointer hover:bg-white/15 transition-colors">
+                            <div class="relative overflow-hidden rounded-2xl">
+                                <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop" alt="Design Preview" class="w-64 h-40 object-cover transform group-hover:scale-105 transition-transform duration-500">
+                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <i data-lucide="maximize-2" class="w-6 h-6 text-white drop-shadow-lg"></i>
+                                </div>
+                            </div>
+                            <p class="text-sm text-gray-100 mt-2 px-2 pb-1">The new designs look absolutely breathtaking! ✨</p>
+                        </div>
+                        <span class="text-[10px] text-gray-500 ml-2 font-medium">10:42 AM</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-4 sm:p-6 bg-black/20 backdrop-blur-md border-t border-white/5 shrink-0">
+                <div class="flex items-end gap-2 sm:gap-4 bg-white/5 border border-white/10 rounded-3xl p-2 pl-4 focus-within:ring-2 ring-rose-500/50 transition-all focus-within:bg-white/10 shadow-inner">
+                    <button class="p-2 text-gray-400 hover:text-white transition-colors shrink-0 mb-0.5 group">
+                        <i data-lucide="paperclip" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                    </button>
+                    <textarea
+                        id="chat-input"
+                        placeholder="Type your message..."
+                        rows="1"
+                        class="w-full bg-transparent border-none focus:ring-0 resize-none text-sm text-gray-100 placeholder-gray-500 py-3 max-h-32 outline-none"
+                        style="min-height: 44px; scrollbar-width: none;"
+                    ></textarea>
+                    <button class="p-2 text-gray-400 hover:text-white transition-colors shrink-0 mb-0.5 hidden sm:block group">
+                        <i data-lucide="smile" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                    </button>
+                    <button id="send-btn" class="p-3 bg-gradient-to-r from-rose-500 to-violet-600 hover:from-rose-400 hover:to-violet-500 text-white rounded-2xl transition-all shadow-lg shadow-rose-500/25 shrink-0 hover:scale-105 active:scale-95 group">
+                        <i data-lucide="send" class="w-4 h-4 ml-0.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Auto-resize for textarea
+        const textarea = document.getElementById('chat-input');
+        textarea.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if(this.value === '') this.style.height = 'auto';
+        });
+
+        // Hide webkit scrollbar for textarea
+        textarea.style.cssText += '::-webkit-scrollbar { display: none; }';
+
+        // Send message functionality
+        const sendBtn = document.getElementById('send-btn');
+        const chatContainer = document.getElementById('chat-messages');
+
+        function sendMessage() {
+            if(!textarea.value.trim()) return;
+
+            const msgText = textarea.value.replace(/\n/g, '<br>');
+            textarea.value = '';
+            textarea.style.height = 'auto';
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const newMsg = document.createElement('div');
+            newMsg.className = 'flex gap-4 max-w-[90%] sm:max-w-[75%] ml-auto message-out';
+            newMsg.innerHTML = `
+                <div class="flex flex-col gap-1 items-end w-full">
+                    <div class="bg-gradient-to-br from-rose-500 to-violet-600 text-white p-4 rounded-3xl rounded-br-sm shadow-lg shadow-rose-500/20 border border-white/10 hover:shadow-rose-500/30 transition-shadow">
+                        <p class="text-sm leading-relaxed">${msgText}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 mr-2">
+                        <span class="text-[10px] text-gray-400 font-medium">${timeString}</span>
+                        <i data-lucide="check" class="w-3.5 h-3.5 text-gray-400"></i>
+                    </div>
+                </div>
+            `;
+
+            chatContainer.appendChild(newMsg);
+            lucide.createIcons();
+
+            // Auto scroll to bottom smoothly
+            setTimeout(() => {
+                chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+            }, 10);
+
+            // Simulate changing check to double-check after 1s
+            setTimeout(() => {
+                const icon = newMsg.querySelector('i[data-lucide="check"]');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'check-check');
+                    icon.classList.remove('text-gray-400');
+                    icon.classList.add('text-rose-400');
+                    lucide.createIcons();
+                }
+            }, 1000);
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+
+        // Enter to send, Shift+Enter for new line
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>

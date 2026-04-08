@@ -92,6 +92,17 @@ const coreRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    component: () => import('#/views/nexus-chat/index.vue'),
+    meta: {
+      hideInBreadcrumb: true,
+      hideInMenu: true,
+      hideInTab: true,
+      title: 'Nexus Chat',
+    },
+    name: 'NexusChatPrototype',
+    path: '/nexus-chat',
+  },
 ];
 
 export { coreRoutes, fallbackNotFoundRoute };

@@ -24,25 +24,61 @@ export class PrismaService implements OnModuleInit {
 
   // 代理原始执行方法
   get $executeRaw() {
-    return this.client.$executeRaw;
+    return this.client.$executeRaw.bind(this.client);
   }
 
   // 代理原始查询方法
   get $queryRaw() {
-    return this.client.$queryRaw;
+    return this.client.$queryRaw.bind(this.client);
   }
 
   // 代理事务方法
   get $transaction() {
-    return this.client.$transaction;
+    return this.client.$transaction.bind(this.client);
+  }
+
+  get blocklist() {
+    return this.client.blocklist;
+  }
+
+  get conversation() {
+    return this.client.conversation;
+  }
+
+  get conversationParticipant() {
+    return this.client.conversationParticipant;
+  }
+
+  get conversationSetting() {
+    return this.client.conversationSetting;
   }
 
   get department() {
     return this.client.department;
   }
 
+  get friendRequest() {
+    return this.client.friendRequest;
+  }
+
+  get friendship() {
+    return this.client.friendship;
+  }
+
   get menu() {
     return this.client.menu;
+  }
+
+  get message() {
+    return this.client.message;
+  }
+
+  get messageAttachment() {
+    return this.client.messageAttachment;
+  }
+
+  get messageReadReceipt() {
+    return this.client.messageReadReceipt;
   }
 
   get role() {
@@ -51,6 +87,10 @@ export class PrismaService implements OnModuleInit {
 
   get rolePermission() {
     return this.client.rolePermission;
+  }
+
+  get systemMessage() {
+    return this.client.systemMessage;
   }
 
   // 代理方法，让服务可以直接调用 Prisma 客户端的方法

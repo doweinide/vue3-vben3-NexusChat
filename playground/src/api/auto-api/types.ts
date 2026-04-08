@@ -514,6 +514,723 @@ export type post_auth_login_response = {
 };
 };
 };
+export interface post_chats_id_messages_request {
+  id: string;
+  body: {
+  /** 客户端消息ID，建议前端生成用于幂等 */
+  clientMsgId?: string;
+  /** 消息类型 */
+  type: number;
+  /** 消息内容 */
+  content?: any;
+  /** 引用消息ID */
+  replyToMessageId?: string;
+};
+}
+export type post_chats_id_messages_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 消息ID */
+  id: string;
+  /** 会话ID */
+  conversationId: string;
+  /** 发送者用户ID */
+  senderId: string;
+  /** 客户端消息ID（幂等键） */
+  clientMsgId?: string;
+  /** 消息类型 */
+  type: number;
+  /** 消息内容 */
+  content?: any;
+  /** 消息状态 */
+  status: number;
+  /** 是否撤回 */
+  isRecalled?: boolean;
+  /** 引用消息ID */
+  replyToMessageId?: string;
+  /** 发送时间 */
+  sentAt: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface delete_chats_id_messages_request {
+  id: string;
+}
+export type delete_chats_id_messages_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话ID */
+  conversationId: string;
+  /** 删除消息数量 */
+  deletedCount: number;
+};
+};
+export interface get_chats_request {
+  params?: {
+    page?: number;
+    limit?: number;
+    keyword?: string;
+    type?: number;
+  };
+}
+export type get_chats_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 数据列表 */
+  items: {
+  /** 会话ID */
+  id: string;
+  /** 会话类型 */
+  type: number;
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 私聊唯一键 */
+  uniqueKey?: string;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+  /** 是否可继续聊天 */
+  canChat?: boolean;
+  /** 最后一条消息ID */
+  lastMessageId?: string;
+  /** 最后消息时间 */
+  lastMessageAt?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+  /** 会话预览 */
+  preview: string;
+  /** 当前用户未读数 */
+  unreadCount: number;
+  /** 当前用户在会话中的成员ID */
+  participantId: string;
+  /** 当前用户最后已读消息ID */
+  lastReadMessageId?: string;
+}[];
+  /** 总记录数 */
+  total: number;
+  /** 当前页码 */
+  page: number;
+  /** 每页数量 */
+  limit: number;
+  /** 总页数 */
+  totalPages: number;
+};
+};
+export interface post_chats_request {
+  body: {
+  /** 会话类型 */
+  type: number;
+  /** 私聊唯一键 */
+  uniqueKey?: string;
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+  /** 是否可继续聊天 */
+  canChat?: boolean;
+  /** 参与会话的用户ID列表（不包含当前用户也可） */
+  participantUserIds: string[];
+};
+}
+export type post_chats_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话ID */
+  id: string;
+  /** 会话类型 */
+  type: number;
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 私聊唯一键 */
+  uniqueKey?: string;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+  /** 是否可继续聊天 */
+  canChat?: boolean;
+  /** 最后一条消息ID */
+  lastMessageId?: string;
+  /** 最后消息时间 */
+  lastMessageAt?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface get_chats_id_request {
+  id: string;
+}
+export type get_chats_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话信息 */
+  conversation: {
+  /** 会话ID */
+  id: string;
+  /** 会话类型 */
+  type: number;
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 私聊唯一键 */
+  uniqueKey?: string;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+  /** 是否可继续聊天 */
+  canChat?: boolean;
+  /** 最后一条消息ID */
+  lastMessageId?: string;
+  /** 最后消息时间 */
+  lastMessageAt?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+  /** 会话成员 */
+  participants: {
+  /** 会话成员ID */
+  id: string;
+  /** 会话ID */
+  conversationId: string;
+  /** 用户ID */
+  userId: string;
+  /** 最后已读消息ID */
+  lastReadMessageId?: string;
+  /** 未读消息数 */
+  unreadCount: number;
+  /** 是否置顶 */
+  isPinned?: boolean;
+  /** 是否免打扰 */
+  mute?: boolean;
+  /** 是否删除会话 */
+  isDeleted?: boolean;
+  /** 是否已发送首条消息 */
+  hasSentFirstMessage?: boolean;
+  /** 成员角色 */
+  role?: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+  /** 成员用户信息 */
+  user?: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+};
+}[];
+  /** 消息列表 */
+  messages: {
+  /** 消息ID */
+  id: string;
+  /** 会话ID */
+  conversationId: string;
+  /** 发送者用户ID */
+  senderId: string;
+  /** 客户端消息ID（幂等键） */
+  clientMsgId?: string;
+  /** 消息类型 */
+  type: number;
+  /** 消息内容 */
+  content?: any;
+  /** 消息状态 */
+  status: number;
+  /** 是否撤回 */
+  isRecalled?: boolean;
+  /** 引用消息ID */
+  replyToMessageId?: string;
+  /** 发送时间 */
+  sentAt: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+}[];
+};
+};
+export interface delete_chats_id_request {
+  id: string;
+}
+export type delete_chats_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话ID */
+  id: string;
+  /** 删除结果说明 */
+  message: string;
+};
+};
+export interface patch_chats_id_request {
+  id: string;
+  body: {
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 是否允许继续聊天 */
+  canChat?: boolean;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+};
+}
+export type patch_chats_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话ID */
+  id: string;
+  /** 会话类型 */
+  type: number;
+  /** 会话名称 */
+  name?: string;
+  /** 会话头像 */
+  avatar?: string;
+  /** 私聊唯一键 */
+  uniqueKey?: string;
+  /** 是否陌生人会话 */
+  isStranger?: boolean;
+  /** 是否可继续聊天 */
+  canChat?: boolean;
+  /** 最后一条消息ID */
+  lastMessageId?: string;
+  /** 最后消息时间 */
+  lastMessageAt?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface patch_chats_id_read_request {
+  id: string;
+  body: {
+  /** 已读到的消息ID */
+  lastReadMessageId?: string;
+};
+}
+export type patch_chats_id_read_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话成员ID */
+  id: string;
+  /** 会话ID */
+  conversationId: string;
+  /** 用户ID */
+  userId: string;
+  /** 最后已读消息ID */
+  lastReadMessageId?: string;
+  /** 未读消息数 */
+  unreadCount: number;
+  /** 是否置顶 */
+  isPinned?: boolean;
+  /** 是否免打扰 */
+  mute?: boolean;
+  /** 是否删除会话 */
+  isDeleted?: boolean;
+  /** 是否已发送首条消息 */
+  hasSentFirstMessage?: boolean;
+  /** 成员角色 */
+  role?: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+  /** 成员用户信息 */
+  user?: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+};
+};
+};
+export interface patch_im_friends_requests_id_approve_request {
+  id: string;
+}
+export type patch_im_friends_requests_id_approve_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 好友申请ID */
+  id: string;
+  /** 申请发起用户ID */
+  fromUserId: string;
+  /** 申请接收用户ID */
+  toUserId: string;
+  /** 申请留言 */
+  message?: string;
+  /** 申请状态 */
+  status: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface post_im_friends_blocks_target_user_id_request {
+  targetUserId: string;
+}
+export type post_im_friends_blocks_target_user_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 目标用户ID */
+  targetUserId: string;
+  /** 是否已拉黑 */
+  blocked?: boolean;
+};
+};
+export interface delete_im_friends_blocks_target_user_id_request {
+  targetUserId: string;
+}
+export type delete_im_friends_blocks_target_user_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 目标用户ID */
+  targetUserId: string;
+  /** 是否已拉黑 */
+  blocked?: boolean;
+};
+};
+export interface get_im_friends_request {
+  params?: {
+    page?: number;
+    limit?: number;
+    keyword?: string;
+  };
+}
+export type get_im_friends_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 数据列表 */
+  items: {
+  /** 好友关系ID */
+  id: string;
+  /** 用户ID */
+  userId: string;
+  /** 好友用户ID */
+  friendId: string;
+  /** 申请发起用户ID */
+  requesterId: string;
+  /** 关系状态 */
+  status: number;
+  /** 好友备注 */
+  remark?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+  /** 好友用户信息 */
+  friend: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+  /** 用户状态 */
+  status: number;
+};
+}[];
+  /** 总记录数 */
+  total: number;
+  /** 当前页码 */
+  page: number;
+  /** 每页数量 */
+  limit: number;
+  /** 总页数 */
+  totalPages: number;
+};
+};
+export interface get_im_friends_blocks_request {
+  params?: {
+    page?: number;
+    limit?: number;
+    keyword?: string;
+  };
+}
+export type get_im_friends_blocks_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 数据列表 */
+  items: {
+  /** 黑名单记录ID */
+  id: string;
+  /** 用户ID */
+  userId: string;
+  /** 被拉黑用户ID */
+  blockedUserId: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 被拉黑用户信息 */
+  blockedUser: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+  /** 用户状态 */
+  status: number;
+};
+}[];
+  /** 总记录数 */
+  total: number;
+  /** 当前页码 */
+  page: number;
+  /** 每页数量 */
+  limit: number;
+  /** 总页数 */
+  totalPages: number;
+};
+};
+export interface get_im_friends_requests_request {
+  params?: {
+    page?: number;
+    limit?: number;
+    direction?: 'received' | 'sent';
+    status?: number;
+  };
+}
+export type get_im_friends_requests_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 数据列表 */
+  items: {
+  /** 好友申请ID */
+  id: string;
+  /** 申请发起用户ID */
+  fromUserId: string;
+  /** 申请接收用户ID */
+  toUserId: string;
+  /** 申请留言 */
+  message?: string;
+  /** 申请状态 */
+  status: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+  /** 申请人信息 */
+  fromUser: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+  /** 用户状态 */
+  status: number;
+};
+  /** 接收人信息 */
+  toUser: {
+  /** 用户ID */
+  id: string;
+  /** 用户名 */
+  username: string;
+  /** 昵称 */
+  name?: string;
+  /** 头像 */
+  avatar?: string;
+  /** 用户状态 */
+  status: number;
+};
+}[];
+  /** 总记录数 */
+  total: number;
+  /** 当前页码 */
+  page: number;
+  /** 每页数量 */
+  limit: number;
+  /** 总页数 */
+  totalPages: number;
+};
+};
+export interface post_im_friends_requests_request {
+  body: {
+  /** 申请目标用户ID */
+  toUserId: string;
+  /** 申请留言 */
+  message?: string;
+};
+}
+export type post_im_friends_requests_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 好友申请ID */
+  id: string;
+  /** 申请发起用户ID */
+  fromUserId: string;
+  /** 申请接收用户ID */
+  toUserId: string;
+  /** 申请留言 */
+  message?: string;
+  /** 申请状态 */
+  status: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface patch_im_friends_requests_id_reject_request {
+  id: string;
+}
+export type patch_im_friends_requests_id_reject_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 好友申请ID */
+  id: string;
+  /** 申请发起用户ID */
+  fromUserId: string;
+  /** 申请接收用户ID */
+  toUserId: string;
+  /** 申请留言 */
+  message?: string;
+  /** 申请状态 */
+  status: number;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
+export interface delete_im_friends_friend_id_request {
+  friendId: string;
+}
+export type delete_im_friends_friend_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 好友用户ID */
+  friendId: string;
+  /** 删除关系数量 */
+  removedCount: number;
+};
+};
+export interface patch_im_friends_friend_id_remark_request {
+  friendId: string;
+  body: {
+  /** 好友备注 */
+  remark?: string;
+};
+}
+export type patch_im_friends_friend_id_remark_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 好友关系ID */
+  id: string;
+  /** 用户ID */
+  userId: string;
+  /** 好友用户ID */
+  friendId: string;
+  /** 申请发起用户ID */
+  requesterId: string;
+  /** 关系状态 */
+  status: number;
+  /** 好友备注 */
+  remark?: string;
+  /** 创建时间 */
+  createdAt: string;
+  /** 更新时间 */
+  updatedAt: string;
+};
+};
 export interface post_system_dept_request {
   body: {
   /** 部门名称 */
