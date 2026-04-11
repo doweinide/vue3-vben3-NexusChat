@@ -1,11 +1,78 @@
 <script lang="ts" setup>
-import { nextTick, ref, watch } from 'vue';
+import { computed, nextTick, proxyRefs, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
-import { useImStore } from '#/store';
+import { storeToRefs } from 'pinia';
 
-const imStore = useImStore();
+import { useImConversationStore } from '#/store/im-conversation';
+import { useImUiStore } from '#/store/im-ui';
+
+import ImMessageBubble from './im-message-bubble.vue';
+
+const conversationStore = useImConversationStore();
+const uiStore = useImUiStore();
+const conversationRefs = storeToRefs(conversationStore);
+const uiRefs = storeToRefs(uiStore);
+
+const headerStatusText = computed(() => {
+  if (uiRefs.isContactTyping.value) {
+    return 'Typing...';
+  }
+  return conversationRefs.activeSession.value ? 'Online' : 'No Session';
+});
+
+async function sendMessage() {
+  const sent = await conversationStore.sendMessage(uiRefs.inputValue.value);
+  if (sent) {
+    uiStore.clearInputValue();
+  }
+}
+
+async function sendAttachment() {
+  const sent = await conversationStore.sendAttachment();
+  if (sent) {
+    uiStore.closeMenus();
+  }
+}
+
+async function clearCurrentMessages() {
+  await conversationStore.clearCurrentMessages();
+  uiStore.clearHeaderMenu();
+}
+
+async function markCurrentRead() {
+  if (!conversationRefs.activeSessionId.value) {
+    return;
+  }
+  await conversationStore.markSessionRead(
+    conversationRefs.activeSessionId.value,
+  );
+  uiStore.clearHeaderMenu();
+}
+
+async function removeCurrentChat() {
+  await conversationStore.removeCurrentChat();
+  uiStore.clearHeaderMenu();
+}
+
+const imStore = proxyRefs({
+  activeSession: conversationRefs.activeSession,
+  appendEmoji: uiStore.appendEmoji,
+  clearCurrentMessages,
+  currentMessages: conversationRefs.currentMessages,
+  headerStatusText,
+  inputValue: uiRefs.inputValue,
+  markCurrentRead,
+  removeCurrentChat,
+  sendAttachment,
+  sendMessage,
+  showEmojiPicker: uiRefs.showEmojiPicker,
+  showHeaderMenu: uiRefs.showHeaderMenu,
+  toggleEmojiPicker: uiStore.toggleEmojiPicker,
+  toggleHeaderMenu: uiStore.toggleHeaderMenu,
+  toggleSidebar: uiStore.toggleSidebar,
+});
 
 const textareaRef = ref<HTMLTextAreaElement>();
 const messageContainerRef = ref<HTMLDivElement>();
@@ -171,84 +238,11 @@ watch(
         </span>
       </div>
 
-      <div
+      <ImMessageBubble
         v-for="msg in imStore.currentMessages"
         :key="msg.id"
-        class="flex max-w-[90%] gap-4 sm:max-w-[75%]"
-        :class="[msg.sender === 'me' ? 'message-out ml-auto' : 'message-in']"
-      >
-        <img
-          v-if="msg.sender === 'other' && msg.avatar"
-          :src="msg.avatar"
-          alt="Avatar"
-          class="mb-1 hidden size-8 self-end rounded-full object-cover ring-1 ring-white/10 sm:block"
-        />
-
-        <div
-          class="flex flex-col gap-1"
-          :class="[msg.sender === 'me' ? 'w-full items-end' : '']"
-        >
-          <div
-            v-if="msg.sender === 'other'"
-            class="rounded-3xl rounded-bl-sm border border-white/10 bg-white/10 px-3 py-2 text-gray-100 shadow-sm backdrop-blur-md transition-colors hover:bg-white/15"
-          >
-            <div
-              v-if="msg.image"
-              class="group cursor-pointer"
-              @click="imStore.openImagePreview(msg.image)"
-            >
-              <div class="relative overflow-hidden rounded-2xl">
-                <img
-                  :src="msg.image"
-                  alt="Design Preview"
-                  class="h-40 w-64 object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition-opacity group-hover:opacity-100"
-                >
-                  <IconifyIcon
-                    icon="lucide:maximize-2"
-                    class="size-6 text-white drop-shadow-lg"
-                  />
-                </div>
-              </div>
-              <p class="mt-2 px-2 pb-1 text-sm text-gray-100">
-                {{ msg.text }}
-              </p>
-            </div>
-            <p
-              v-else
-              class="whitespace-pre-wrap break-words text-sm leading-relaxed"
-            >
-              {{ msg.text }}
-            </p>
-          </div>
-
-          <div
-            v-else
-            class="rounded-3xl rounded-br-sm border border-white/10 bg-gradient-to-br from-rose-500 to-violet-600 px-3 py-2 text-white shadow-lg shadow-rose-500/20 transition-shadow hover:shadow-rose-500/30"
-          >
-            <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">
-              {{ msg.text }}
-            </p>
-          </div>
-
-          <div
-            class="flex items-center gap-1.5 text-[10px] font-medium"
-            :class="[
-              msg.sender === 'me' ? 'mr-2 text-gray-400' : 'ml-2 text-gray-500',
-            ]"
-          >
-            <span>{{ msg.time }}</span>
-            <IconifyIcon
-              v-if="msg.sender === 'me'"
-              :icon="msg.delivered ? 'lucide:check-check' : 'lucide:check'"
-              class="size-3.5"
-              :class="[msg.delivered ? 'text-rose-400' : 'text-gray-400']"
-            />
-          </div>
-        </div>
-      </div>
+        :msg="msg"
+      />
     </div>
 
     <div

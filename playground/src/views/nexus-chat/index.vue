@@ -1,16 +1,51 @@
 <script lang="ts" setup>
-import { onMounted } from 'vue';
+import { onMounted, proxyRefs } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
-import { useImStore } from '#/store';
+import { storeToRefs } from 'pinia';
+
+import { useImConversationStore } from '#/store/im-conversation';
+import { useImSocialStore } from '#/store/im-social';
+import { useImUiStore } from '#/store/im-ui';
 
 import ImChatPanel from './components/im-chat-panel.vue';
 import ImSidebar from './components/im-sidebar.vue';
 
 defineOptions({ name: 'NexusChatPrototype' });
 
-const imStore = useImStore();
+const conversationStore = useImConversationStore();
+const socialStore = useImSocialStore();
+const uiStore = useImUiStore();
+const conversationRefs = storeToRefs(conversationStore);
+const uiRefs = storeToRefs(uiStore);
+
+async function initialize() {
+  await conversationStore.ensureCurrentUserId();
+  conversationStore.setupWs();
+  await Promise.all([
+    conversationStore.fetchSessions(),
+    socialStore.loadFriends(),
+    socialStore.loadFriendRequests(),
+    socialStore.loadBlocklist(),
+  ]);
+  if (conversationRefs.sessions.value[0]?.id) {
+    uiStore.setPanelMode('chats');
+    uiStore.hideMobileSidebar();
+    uiStore.closeMenus();
+    await conversationStore.selectSession(
+      conversationRefs.sessions.value[0].id,
+    );
+  }
+}
+
+const imStore = proxyRefs({
+  closeImagePreview: uiStore.closeImagePreview,
+  closeMenus: uiStore.closeMenus,
+  initialize,
+  previewImage: uiRefs.previewImage,
+  showMobileSidebar: uiRefs.showMobileSidebar,
+});
 
 onMounted(async () => {
   await imStore.initialize();

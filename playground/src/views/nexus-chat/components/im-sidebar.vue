@@ -1,11 +1,192 @@
 <script lang="ts" setup>
-import { onBeforeUnmount, ref, watch } from 'vue';
+import type { SidebarMode } from '#/store/im-ui';
+
+import { computed, onBeforeUnmount, proxyRefs, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
-import { useImStore } from '#/store';
+import { message } from 'ant-design-vue';
+import { storeToRefs } from 'pinia';
 
-const imStore = useImStore();
+import { useImConversationStore } from '#/store/im-conversation';
+import { useImSocialStore } from '#/store/im-social';
+import { useImUiStore } from '#/store/im-ui';
+
+import ImSessionItem from './im-session-item.vue';
+
+const conversationStore = useImConversationStore();
+const socialStore = useImSocialStore();
+const uiStore = useImUiStore();
+const conversationRefs = storeToRefs(conversationStore);
+const socialRefs = storeToRefs(socialStore);
+const uiRefs = storeToRefs(uiStore);
+
+const filteredSessions = computed(() => {
+  if (uiRefs.panelMode.value !== 'chats') {
+    return [];
+  }
+  return conversationRefs.sessions.value;
+});
+
+const filteredFriends = computed(() => {
+  if (uiRefs.panelMode.value !== 'friends') {
+    return [];
+  }
+  const keyword = uiRefs.searchKeyword.value.trim().toLowerCase();
+  if (!keyword) {
+    return socialRefs.friends.value;
+  }
+  return socialRefs.friends.value.filter((item) => {
+    return (
+      item.name.toLowerCase().includes(keyword) ||
+      item.username.toLowerCase().includes(keyword) ||
+      (item.remark || '').toLowerCase().includes(keyword)
+    );
+  });
+});
+
+const filteredRequests = computed(() => {
+  return uiRefs.panelMode.value === 'requests'
+    ? socialRefs.friendRequests.value
+    : [];
+});
+
+const filteredBlocks = computed(() => {
+  if (uiRefs.panelMode.value !== 'blocks') {
+    return [];
+  }
+  const keyword = uiRefs.searchKeyword.value.trim().toLowerCase();
+  if (!keyword) {
+    return socialRefs.blocklist.value;
+  }
+  return socialRefs.blocklist.value.filter((item) => {
+    return (
+      item.name.toLowerCase().includes(keyword) ||
+      item.username.toLowerCase().includes(keyword)
+    );
+  });
+});
+
+const loadingSidebar = computed(() => {
+  return (
+    conversationRefs.loadingSessions.value || socialRefs.loadingSocial.value
+  );
+});
+
+async function switchMode(mode: SidebarMode) {
+  uiStore.setPanelMode(mode);
+  uiStore.clearSearchKeyword();
+  if (mode === 'friends') {
+    await socialStore.loadFriends();
+    return;
+  }
+  if (mode === 'requests') {
+    await socialStore.loadFriendRequests();
+    return;
+  }
+  if (mode === 'blocks') {
+    await socialStore.loadBlocklist();
+    return;
+  }
+  await conversationStore.fetchSessions();
+}
+
+async function reloadByMode() {
+  if (uiRefs.panelMode.value === 'chats') {
+    await conversationStore.fetchSessions(uiRefs.searchKeyword.value);
+    return;
+  }
+  if (uiRefs.panelMode.value === 'friends') {
+    await socialStore.loadFriends(uiRefs.searchKeyword.value);
+    return;
+  }
+  if (uiRefs.panelMode.value === 'blocks') {
+    await socialStore.loadBlocklist(uiRefs.searchKeyword.value);
+    return;
+  }
+  if (uiRefs.panelMode.value === 'requests') {
+    await socialStore.loadFriendRequests();
+  }
+}
+
+async function selectSession(sessionId: string) {
+  uiStore.setPanelMode('chats');
+  uiStore.hideMobileSidebar();
+  uiStore.closeMenus();
+  await conversationStore.selectSession(sessionId);
+}
+
+async function startChatWithFriend(friend: { friendId: string; name: string }) {
+  const chatId = await conversationStore.createDirectChat(
+    friend.friendId,
+    friend.name,
+  );
+  if (!chatId) {
+    message.error('当前登录信息缺失，请重新登录后重试');
+    return;
+  }
+  await switchMode('chats');
+  await conversationStore.fetchSessions();
+  await selectSession(chatId);
+}
+
+async function submitFriendRequest() {
+  const toUserId = uiRefs.requestTargetUserId.value.trim();
+  if (!toUserId) {
+    message.warning('请输入目标用户ID');
+    return;
+  }
+  await socialStore.submitFriendRequest(toUserId, uiRefs.requestMessage.value);
+  uiStore.resetRequestForm();
+  message.success('申请已发送');
+}
+
+async function createAction() {
+  if (uiRefs.panelMode.value === 'chats') {
+    await switchMode('friends');
+    message.info('请在好友列表中选择联系人发起会话');
+    return;
+  }
+  if (uiRefs.panelMode.value === 'requests') {
+    await submitFriendRequest();
+    return;
+  }
+  await switchMode('requests');
+}
+
+const imStore = proxyRefs({
+  activeSessionId: conversationRefs.activeSessionId,
+  approveRequest: socialStore.approveRequest,
+  blockFriend: socialStore.blockFriend,
+  createAction,
+  currentUserAvatar: conversationRefs.currentUserAvatar,
+  currentUserName: conversationRefs.currentUserName,
+  filteredBlocks,
+  filteredFriends,
+  filteredRequests,
+  filteredSessions,
+  hasPendingRequests: socialRefs.hasPendingRequests,
+  hasUnreadSessions: conversationRefs.hasUnreadSessions,
+  loadingSidebar,
+  panelMode: uiRefs.panelMode,
+  rejectRequest: socialStore.rejectRequest,
+  reloadByMode,
+  removeFriend: socialStore.removeFriend,
+  requestMessage: uiRefs.requestMessage,
+  requestTargetUserId: uiRefs.requestTargetUserId,
+  searchKeyword: uiRefs.searchKeyword,
+  selectSession,
+  setStatus: uiStore.setStatus,
+  showMobileSidebar: uiRefs.showMobileSidebar,
+  showProfileMenu: uiRefs.showProfileMenu,
+  sidebarSearchPlaceholder: uiRefs.sidebarSearchPlaceholder,
+  startChatWithFriend,
+  statusText: uiRefs.statusText,
+  submitFriendRequest,
+  switchMode,
+  toggleProfileMenu: uiStore.toggleProfileMenu,
+  unblockUser: socialStore.unblockUser,
+});
 
 let searchTimer: null | ReturnType<typeof setTimeout> = null;
 const searching = ref(false);
@@ -60,7 +241,7 @@ onBeforeUnmount(() => {
 
     <div class="grid grid-cols-4 gap-1 p-2">
       <button
-        class="rounded-xl px-2 py-2 text-xs transition"
+        class="relative rounded-xl px-2 py-2 text-xs transition"
         :class="
           imStore.panelMode === 'chats'
             ? 'bg-white/10 text-white'
@@ -68,6 +249,10 @@ onBeforeUnmount(() => {
         "
         @click="imStore.switchMode('chats')"
       >
+        <span
+          v-if="imStore.hasUnreadSessions"
+          class="absolute left-1.5 top-1.5 size-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
+        ></span>
         会话
       </button>
       <button
@@ -82,7 +267,7 @@ onBeforeUnmount(() => {
         好友
       </button>
       <button
-        class="rounded-xl px-2 py-2 text-xs transition"
+        class="relative rounded-xl px-2 py-2 text-xs transition"
         :class="
           imStore.panelMode === 'requests'
             ? 'bg-white/10 text-white'
@@ -90,6 +275,10 @@ onBeforeUnmount(() => {
         "
         @click="imStore.switchMode('requests')"
       >
+        <span
+          v-if="imStore.hasPendingRequests"
+          class="absolute left-1.5 top-1.5 size-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"
+        ></span>
         申请
       </button>
       <button
@@ -127,81 +316,16 @@ onBeforeUnmount(() => {
       >
         加载中...
       </div>
-      <div
+      <ImSessionItem
         v-for="(item, index) in imStore.filteredSessions"
         :key="item.id"
-        class="animate-fade-in flex cursor-pointer items-center gap-4 rounded-2xl border border-transparent p-3 transition-all"
-        :class="[
-          item.id === imStore.activeSessionId
-            ? 'border border-white/5 bg-white/10'
-            : 'group hover:bg-white/5',
-          index === 1 ? 'delay-100' : '',
-          index === 2 ? 'delay-200' : '',
-        ]"
-        @click="imStore.selectSession(item.id)"
-      >
-        <div class="relative">
-          <img
-            v-if="item.avatar"
-            :src="item.avatar"
-            :alt="item.name"
-            class="size-12 rounded-full object-cover p-0.5 transition-all"
-            :class="[
-              item.id === imStore.activeSessionId
-                ? 'ring-2 ring-rose-500/50'
-                : 'ring-white/20 group-hover:ring-2',
-            ]"
-          />
-          <div
-            v-else
-            class="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 p-0.5 text-lg font-bold text-white shadow-lg ring-white/20 transition-all group-hover:ring-2"
-          >
-            {{ item.initial }}
-          </div>
-          <div
-            v-if="item.online"
-            class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-[#111827] bg-emerald-500"
-          ></div>
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="mb-1 flex items-baseline justify-between">
-            <h3
-              class="truncate text-sm font-semibold transition-colors"
-              :class="[
-                item.id === imStore.activeSessionId
-                  ? 'text-white'
-                  : 'text-gray-300 group-hover:text-white',
-              ]"
-            >
-              {{ item.name }}
-            </h3>
-            <span
-              class="text-xs"
-              :class="[
-                item.id === imStore.activeSessionId
-                  ? 'font-medium text-rose-400'
-                  : 'text-gray-500',
-              ]"
-            >
-              {{ item.time }}
-            </span>
-          </div>
-          <p
-            class="truncate text-xs transition-colors"
-            :class="[
-              item.id === imStore.activeSessionId
-                ? 'text-gray-300'
-                : 'text-gray-500 group-hover:text-gray-400',
-            ]"
-          >
-            {{ item.preview }}
-          </p>
-        </div>
-        <div
-          v-if="item.unreadCount > 0"
-          class="size-2 shrink-0 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
-        ></div>
-      </div>
+        :item="item"
+        :active="item.id === imStore.activeSessionId"
+        :delay-class="
+          index === 1 ? 'delay-100' : index === 2 ? 'delay-200' : ''
+        "
+        @select="imStore.selectSession"
+      />
 
       <div
         v-for="friend in imStore.filteredFriends"
@@ -256,27 +380,24 @@ onBeforeUnmount(() => {
             <div class="truncate text-sm font-semibold text-white">
               {{ request.fromUserName }}
             </div>
-            <div class="truncate text-xs text-gray-400">
-              @{{ request.fromUsername }}
+            <div class="text-xs text-gray-300">
+              {{ request.message ? `${request.message}` : '无附加留言' }}
             </div>
           </div>
-        </div>
-        <div class="mt-2 text-xs text-gray-300">
-          {{ request.message || '无附加留言' }}
-        </div>
-        <div class="mt-2 flex gap-2">
-          <button
-            class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
-            @click="imStore.approveRequest(request.id)"
-          >
-            同意
-          </button>
-          <button
-            class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
-            @click="imStore.rejectRequest(request.id)"
-          >
-            拒绝
-          </button>
+          <div class="mt-2 flex gap-2">
+            <button
+              class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
+              @click="imStore.approveRequest(request.id)"
+            >
+              同意
+            </button>
+            <button
+              class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
+              @click="imStore.rejectRequest(request.id)"
+            >
+              拒绝
+            </button>
+          </div>
         </div>
       </div>
 
@@ -339,9 +460,21 @@ onBeforeUnmount(() => {
         <div class="text-sm font-semibold text-white">
           {{ imStore.currentUserName }}
         </div>
-        <div class="mt-0.5 flex items-center gap-1.5 text-xs text-emerald-400">
+        <div
+          class="mt-0.5 flex items-center gap-1.5 text-xs"
+          :class="[
+            imStore.statusText !== 'Online'
+              ? 'text-amber-400'
+              : 'text-emerald-400',
+          ]"
+        >
           <div
-            class="size-1.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.8)]"
+            class="size-1.5 animate-pulse rounded-full shadow-[0_0_5px_rgba(52,211,153,0.8)]"
+            :class="[
+              imStore.statusText !== 'Online'
+                ? 'bg-amber-400'
+                : 'bg-emerald-400',
+            ]"
           ></div>
           <span class="font-medium tracking-wide">{{
             imStore.statusText
