@@ -160,7 +160,7 @@ export const CreateConversationRequestSchema = createSchema(
       canChat: z.boolean().optional().default(false).describe('是否可继续聊天'),
       participantUserIds: z
         .array(z.string())
-        .min(1, '至少指定一个参与用户')
+        .default([])
         .describe('参与会话的用户ID列表（不包含当前用户也可）'),
     })
     .superRefine((value, ctx) => {
@@ -168,13 +168,6 @@ export const CreateConversationRequestSchema = createSchema(
         ctx.addIssue({
           code: 'custom',
           message: '单聊必须且只能指定一个对方用户',
-          path: ['participantUserIds'],
-        });
-      }
-      if (value.type === 2 && value.participantUserIds.length < 2) {
-        ctx.addIssue({
-          code: 'custom',
-          message: '群聊至少需要两个其他成员',
           path: ['participantUserIds'],
         });
       }
@@ -189,6 +182,11 @@ export const UpdateConversationRequestSchema = createSchema(
     avatar: z.string().max(500).nullable().optional().describe('会话头像'),
     canChat: z.boolean().optional().describe('是否允许继续聊天'),
     isStranger: z.boolean().optional().describe('是否陌生人会话'),
+    participantUserIds: z
+      .array(z.string())
+      .min(1)
+      .optional()
+      .describe('新增群成员用户ID列表'),
   }),
   'UpdateConversationRequest',
   '更新会话请求',

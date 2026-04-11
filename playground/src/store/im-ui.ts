@@ -13,6 +13,8 @@ export const useImUiStore = defineStore('im-ui-store', () => {
   const showHeaderMenu = ref(false);
   const showProfileMenu = ref(false);
   const showEmojiPicker = ref(false);
+  const showCreateGroupModal = ref(false);
+  const showGroupMembersPanel = ref(false);
   const previewImage = ref<string>();
   const isContactTyping = ref(false);
   const requestTargetUserId = ref('');
@@ -103,12 +105,30 @@ export const useImUiStore = defineStore('im-ui-store', () => {
     inputValue.value = '';
   }
 
+  function openCreateGroupModal() {
+    showCreateGroupModal.value = true;
+  }
+
+  function closeCreateGroupModal() {
+    showCreateGroupModal.value = false;
+  }
+
+  function toggleGroupMembersPanel() {
+    showGroupMembersPanel.value = !showGroupMembersPanel.value;
+  }
+
+  function closeGroupMembersPanel() {
+    showGroupMembersPanel.value = false;
+  }
+
   return {
     appendEmoji,
     clearHeaderMenu,
     clearInputValue,
     clearSearchKeyword,
     closeImagePreview,
+    closeCreateGroupModal,
+    closeGroupMembersPanel,
     closeMenus,
     hideMobileSidebar,
     inputValue,
@@ -122,13 +142,17 @@ export const useImUiStore = defineStore('im-ui-store', () => {
     searchKeyword,
     setPanelMode,
     setStatus,
+    showCreateGroupModal,
     showEmojiPicker,
+    showGroupMembersPanel,
     showHeaderMenu,
     showMobileSidebar,
     showProfileMenu,
     sidebarSearchPlaceholder,
+    openCreateGroupModal,
     statusText,
     toggleEmojiPicker,
+    toggleGroupMembersPanel,
     toggleHeaderMenu,
     toggleProfileMenu,
     toggleSidebar,

@@ -649,7 +649,7 @@ export interface post_chats_request {
   /** 是否可继续聊天 */
   canChat?: boolean;
   /** 参与会话的用户ID列表（不包含当前用户也可） */
-  participantUserIds: string[];
+  participantUserIds?: string[];
 };
 }
 export type post_chats_response = {
@@ -812,6 +812,8 @@ export interface patch_chats_id_request {
   canChat?: boolean;
   /** 是否陌生人会话 */
   isStranger?: boolean;
+  /** 新增群成员用户ID列表 */
+  participantUserIds?: string[];
 };
 }
 export type patch_chats_id_response = {

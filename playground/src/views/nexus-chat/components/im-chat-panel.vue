@@ -3,16 +3,20 @@ import { computed, nextTick, proxyRefs, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
+import { message } from 'ant-design-vue';
 import { storeToRefs } from 'pinia';
 
 import { useImConversationStore } from '#/store/im-conversation';
+import { useImSocialStore } from '#/store/im-social';
 import { useImUiStore } from '#/store/im-ui';
 
 import ImMessageBubble from './im-message-bubble.vue';
 
 const conversationStore = useImConversationStore();
+const socialStore = useImSocialStore();
 const uiStore = useImUiStore();
 const conversationRefs = storeToRefs(conversationStore);
+const socialRefs = storeToRefs(socialStore);
 const uiRefs = storeToRefs(uiStore);
 
 const headerStatusText = computed(() => {
@@ -20,6 +24,28 @@ const headerStatusText = computed(() => {
     return 'Typing...';
   }
   return conversationRefs.activeSession.value ? 'Online' : 'No Session';
+});
+const groupNameDraft = ref('');
+const selectedInviteFriendIds = ref<string[]>([]);
+const addMembersSubmitting = ref(false);
+
+watch(
+  () => conversationRefs.activeSession.value?.id,
+  () => {
+    groupNameDraft.value = conversationRefs.activeSession.value?.name || '';
+    selectedInviteFriendIds.value = [];
+  },
+  { immediate: true },
+);
+
+const addableFriends = computed(() => {
+  const currentMemberIds = new Set(
+    conversationRefs.currentGroupMembers.value.map((item) => item.userId),
+  );
+  currentMemberIds.add(conversationRefs.currentUserId.value);
+  return socialRefs.friends.value.filter(
+    (friend) => !currentMemberIds.has(friend.friendId),
+  );
 });
 
 async function sendMessage() {
@@ -54,21 +80,90 @@ async function markCurrentRead() {
 async function removeCurrentChat() {
   await conversationStore.removeCurrentChat();
   uiStore.clearHeaderMenu();
+  uiStore.closeGroupMembersPanel();
+}
+
+function getRoleLabel(role?: number) {
+  if (role === 1) {
+    return '群主';
+  }
+  if (role === 2) {
+    return '管理员';
+  }
+  return '成员';
+}
+
+async function onMemberButtonClick() {
+  if (conversationRefs.isActiveGroup.value) {
+    if (socialRefs.friends.value.length === 0) {
+      await socialStore.loadFriends();
+    }
+    uiStore.toggleGroupMembersPanel();
+    return;
+  }
+  uiStore.toggleHeaderMenu();
+}
+
+async function saveGroupName() {
+  const sessionId = conversationRefs.activeSessionId.value;
+  if (!sessionId) {
+    return;
+  }
+  const nextName = groupNameDraft.value.trim();
+  if (!nextName) {
+    message.warning('群名称不能为空');
+    return;
+  }
+  await conversationStore.updateGroupName(sessionId, nextName);
+  message.success('群名称已更新');
+}
+
+async function addGroupMembers() {
+  const sessionId = conversationRefs.activeSessionId.value;
+  if (!sessionId) {
+    return;
+  }
+  if (selectedInviteFriendIds.value.length === 0) {
+    message.warning('请选择要邀请的好友');
+    return;
+  }
+  addMembersSubmitting.value = true;
+  try {
+    await conversationStore.addGroupMembers(
+      sessionId,
+      selectedInviteFriendIds.value,
+    );
+    selectedInviteFriendIds.value = [];
+    message.success('已邀请成员入群');
+  } finally {
+    addMembersSubmitting.value = false;
+  }
 }
 
 const imStore = proxyRefs({
   activeSession: conversationRefs.activeSession,
   appendEmoji: uiStore.appendEmoji,
   clearCurrentMessages,
+  closeGroupMembersPanel: uiStore.closeGroupMembersPanel,
   currentMessages: conversationRefs.currentMessages,
+  currentGroupMembers: conversationRefs.currentGroupMembers,
+  getRoleLabel,
   headerStatusText,
   inputValue: uiRefs.inputValue,
+  isActiveGroup: conversationRefs.isActiveGroup,
   markCurrentRead,
+  onMemberButtonClick,
   removeCurrentChat,
+  saveGroupName,
+  addableFriends,
+  addGroupMembers,
+  addMembersSubmitting,
   sendAttachment,
   sendMessage,
+  showGroupMembersPanel: uiRefs.showGroupMembersPanel,
   showEmojiPicker: uiRefs.showEmojiPicker,
   showHeaderMenu: uiRefs.showHeaderMenu,
+  toggleGroupMembersPanel: uiStore.toggleGroupMembersPanel,
   toggleEmojiPicker: uiStore.toggleEmojiPicker,
   toggleHeaderMenu: uiStore.toggleHeaderMenu,
   toggleSidebar: uiStore.toggleSidebar,
@@ -76,6 +171,8 @@ const imStore = proxyRefs({
 
 const textareaRef = ref<HTMLTextAreaElement>();
 const messageContainerRef = ref<HTMLDivElement>();
+const autoScrollThreshold = 48;
+const isPinnedToBottom = ref(true);
 
 function resizeInput() {
   const textarea = textareaRef.value;
@@ -89,27 +186,38 @@ function resizeInput() {
   }
 }
 
-async function scrollToBottom() {
+function updatePinnedState() {
+  const container = messageContainerRef.value;
+  if (!container) {
+    return;
+  }
+  const distanceToBottom =
+    container.scrollHeight - container.scrollTop - container.clientHeight;
+  isPinnedToBottom.value = distanceToBottom <= autoScrollThreshold;
+}
+
+async function scrollToBottom(behavior: ScrollBehavior = 'auto') {
   await nextTick();
   const container = messageContainerRef.value;
   if (!container) {
     return;
   }
   container.scrollTo({
-    behavior: 'smooth',
+    behavior,
     top: container.scrollHeight,
   });
+  isPinnedToBottom.value = true;
 }
 
 async function onSendMessage() {
   await imStore.sendMessage();
   resizeInput();
-  await scrollToBottom();
+  await scrollToBottom('auto');
 }
 
 async function onSendAttachment() {
   await imStore.sendAttachment();
-  await scrollToBottom();
+  await scrollToBottom('auto');
 }
 
 function onInput() {
@@ -124,9 +232,19 @@ function onInputKeydown(event: KeyboardEvent) {
 }
 
 watch(
+  () => imStore.activeSession?.id,
+  async () => {
+    await scrollToBottom('auto');
+  },
+  { immediate: true },
+);
+
+watch(
   () => imStore.currentMessages.length,
   async () => {
-    await scrollToBottom();
+    if (isPinnedToBottom.value) {
+      await scrollToBottom('auto');
+    }
   },
 );
 </script>
@@ -183,9 +301,14 @@ watch(
         <div class="mx-1 hidden h-6 w-px bg-white/10 sm:block"></div>
         <button
           class="hidden rounded-full p-2.5 text-gray-400 transition-colors hover:bg-white/10 hover:text-white sm:block"
-          @click.stop="imStore.toggleHeaderMenu()"
+          @click.stop="imStore.onMemberButtonClick()"
         >
-          <IconifyIcon icon="lucide:more-vertical" class="size-4" />
+          <IconifyIcon
+            :icon="
+              imStore.isActiveGroup ? 'lucide:users' : 'lucide:more-vertical'
+            "
+            class="size-4"
+          />
         </button>
         <div
           v-if="imStore.showHeaderMenu"
@@ -215,10 +338,96 @@ watch(
         </div>
       </div>
     </header>
+    <aside
+      v-if="imStore.showGroupMembersPanel && imStore.isActiveGroup"
+      class="absolute right-4 top-24 z-40 hidden w-72 rounded-2xl border border-white/10 bg-[#0b1220]/95 p-3 backdrop-blur-md sm:block"
+    >
+      <div class="mb-2 flex items-center justify-between">
+        <div class="text-sm font-semibold text-white">群成员管理</div>
+        <button
+          class="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-white"
+          @click="imStore.closeGroupMembersPanel()"
+        >
+          <IconifyIcon icon="lucide:x" class="size-4" />
+        </button>
+      </div>
+      <div class="mb-3">
+        <div class="mb-1 text-[11px] text-gray-400">群名称</div>
+        <div class="flex gap-2">
+          <input
+            v-model="groupNameDraft"
+            type="text"
+            class="w-full rounded-lg border border-white/10 bg-white/5 px-2 py-1.5 text-xs text-gray-200 outline-none"
+          />
+          <button
+            class="rounded-lg bg-rose-500/20 px-2 py-1.5 text-[11px] text-rose-300 transition hover:bg-rose-500/30"
+            @click="imStore.saveGroupName()"
+          >
+            保存
+          </button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <div class="mb-1 text-[11px] text-gray-400">邀请成员</div>
+        <div
+          class="mb-2 max-h-32 space-y-1 overflow-y-auto rounded-lg border border-white/10 bg-white/5 p-2"
+        >
+          <label
+            v-for="friend in imStore.addableFriends"
+            :key="friend.id"
+            class="flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 hover:bg-white/5"
+          >
+            <input
+              v-model="selectedInviteFriendIds"
+              type="checkbox"
+              :value="friend.friendId"
+              class="size-3.5 rounded border-white/20 bg-white/5 text-rose-500"
+            />
+            <span class="truncate text-[11px] text-gray-200">
+              {{ friend.remark || friend.name }}
+            </span>
+          </label>
+          <div
+            v-if="imStore.addableFriends.length === 0"
+            class="text-[11px] text-gray-500"
+          >
+            暂无可邀请好友
+          </div>
+        </div>
+        <button
+          class="w-full rounded-lg bg-violet-500/20 px-2 py-1.5 text-[11px] text-violet-300 transition hover:bg-violet-500/30 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="imStore.addMembersSubmitting"
+          @click="imStore.addGroupMembers()"
+        >
+          邀请加入群聊
+        </button>
+      </div>
+      <div class="max-h-60 space-y-1 overflow-y-auto">
+        <div
+          v-for="member in imStore.currentGroupMembers"
+          :key="member.id"
+          class="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"
+        >
+          <img
+            :src="member.avatar || 'https://i.pravatar.cc/150?img=1'"
+            class="size-7 rounded-full object-cover"
+          />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-xs text-gray-200">
+              {{ member.username }}
+            </div>
+            <div class="text-[10px] text-gray-500">
+              {{ imStore.getRoleLabel(member.role) }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
 
     <div
       ref="messageContainerRef"
       class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6"
+      @scroll.passive="updatePinnedState"
     >
       <div
         v-if="imStore.currentMessages.length === 0"
@@ -242,6 +451,7 @@ watch(
         v-for="msg in imStore.currentMessages"
         :key="msg.id"
         :msg="msg"
+        :show-sender-meta="imStore.isActiveGroup"
       />
     </div>
 

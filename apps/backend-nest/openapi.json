@@ -3169,13 +3169,12 @@
                     "items": {
                       "type": "string"
                     },
-                    "minItems": 1,
+                    "default": [],
                     "description": "参与会话的用户ID列表（不包含当前用户也可）"
                   }
                 },
                 "required": [
-                  "type",
-                  "participantUserIds"
+                  "type"
                 ]
               }
             }
@@ -4192,6 +4191,14 @@
                     "type": "boolean",
                     "nullable": true,
                     "description": "是否陌生人会话"
+                  },
+                  "participantUserIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1,
+                    "description": "新增群成员用户ID列表"
                   }
                 }
               }

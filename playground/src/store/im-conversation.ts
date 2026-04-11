@@ -9,6 +9,7 @@ import {
   delete_chats_id_messages,
   get_chats,
   get_chats_id,
+  patch_chats_id,
   patch_chats_id_read,
   post_chats,
   post_chats_id_messages,
@@ -22,6 +23,8 @@ export interface ChatMessage {
   id: string;
   image?: string;
   sender: 'me' | 'other';
+  senderName?: string;
+  senderRole?: number;
   text?: string;
   time: string;
 }
@@ -35,7 +38,16 @@ export interface ChatSession {
   online?: boolean;
   preview: string;
   time: string;
+  type: number;
   unreadCount: number;
+}
+
+export interface GroupMember {
+  avatar?: string;
+  id: string;
+  role?: number;
+  userId: string;
+  username: string;
 }
 
 const attachmentImages = [
@@ -53,6 +65,7 @@ export const useImConversationStore = defineStore(
 
     const sessions = ref<ChatSession[]>([]);
     const sessionMessages = ref<Record<string, ChatMessage[]>>({});
+    const groupMembersMap = ref<Record<string, GroupMember[]>>({});
     const activeSessionId = ref('');
     const loadingSessions = ref(false);
     const loadingMessages = ref(false);
@@ -80,6 +93,15 @@ export const useImConversationStore = defineStore(
     const hasUnreadSessions = computed(() => {
       return sessions.value.some((item) => item.unreadCount > 0);
     });
+    const isActiveGroup = computed(() => {
+      return activeSession.value?.type === 2;
+    });
+    const currentGroupMembers = computed(() => {
+      if (!activeSessionId.value) {
+        return [];
+      }
+      return groupMembersMap.value[activeSessionId.value] || [];
+    });
 
     function getInitial(name?: string) {
       if (!name) {
@@ -95,8 +117,35 @@ export const useImConversationStore = defineStore(
       });
     }
 
-    function mapMessage(messageRow: any): ChatMessage {
+    function resolveSenderMeta(conversationId: string, senderId: string) {
+      const members = groupMembersMap.value[conversationId] || [];
+      const member = members.find((item) => item.userId === senderId);
+      const target = sessions.value.find((item) => item.id === conversationId);
+      const isMe = senderId === currentUserId.value;
+      if (isMe) {
+        return {
+          avatar: currentUserAvatar.value,
+          senderName: currentUserName.value,
+          senderRole: member?.role,
+        };
+      }
+      if (member) {
+        return {
+          avatar: member.avatar,
+          senderName: member.username,
+          senderRole: member.role,
+        };
+      }
+      return {
+        avatar: target?.avatar,
+        senderName: target?.type === 1 ? target?.name : senderId,
+        senderRole: undefined,
+      };
+    }
+
+    function mapMessage(messageRow: any, conversationId: string): ChatMessage {
       const isMe = messageRow.senderId === currentUserId.value;
+      const senderMeta = resolveSenderMeta(conversationId, messageRow.senderId);
       let text = '';
       let image = '';
       const content = messageRow.content;
@@ -111,10 +160,13 @@ export const useImConversationStore = defineStore(
         text = '';
       }
       return {
+        avatar: senderMeta.avatar,
         delivered: messageRow.status === 2,
         id: messageRow.id,
         image: image || undefined,
         sender: isMe ? 'me' : 'other',
+        senderName: senderMeta.senderName,
+        senderRole: senderMeta.senderRole,
         text: text || (messageRow.type === 4 ? '[系统消息]' : ''),
         time: new Date(
           messageRow.sentAt || messageRow.createdAt,
@@ -137,7 +189,19 @@ export const useImConversationStore = defineStore(
         time: item.lastMessageAt
           ? new Date(item.lastMessageAt).toLocaleDateString()
           : getCurrentTime(),
+        type: item.type || 1,
         unreadCount: item.unreadCount || 0,
+      };
+    }
+
+    function mapGroupMember(item: any): GroupMember {
+      const user = item.user || {};
+      return {
+        avatar: user.avatar || undefined,
+        id: item.id,
+        role: item.role,
+        userId: item.userId,
+        username: user.name || user.username || item.userId,
       };
     }
 
@@ -155,7 +219,7 @@ export const useImConversationStore = defineStore(
     }
 
     function appendIncomingMessage(conversationId: string, messageRow: any) {
-      const mapped = mapMessage(messageRow);
+      const mapped = mapMessage(messageRow, conversationId);
       const existed = (sessionMessages.value[conversationId] || []).some(
         (item) => item.id === mapped.id,
       );
@@ -244,13 +308,17 @@ export const useImConversationStore = defineStore(
       loadingMessages.value = true;
       try {
         const data = await get_chats_id({ id: conversationId });
+        groupMembersMap.value[conversationId] = (data.participants || []).map(
+          (item) => mapGroupMember(item),
+        );
         sessionMessages.value[conversationId] = (data.messages || []).map(
-          (item) => mapMessage(item),
+          (item) => mapMessage(item, conversationId),
         );
         const target = sessions.value.find(
           (item) => item.id === conversationId,
         );
         if (target) {
+          target.type = data.conversation.type || target.type;
           target.name = data.conversation.name || target.name;
           target.avatar = data.conversation.avatar || target.avatar;
           target.preview =
@@ -352,7 +420,10 @@ export const useImConversationStore = defineStore(
       await delete_chats_id({ id: sessionId });
       sessions.value = sessions.value.filter((item) => item.id !== sessionId);
       const { [sessionId]: _removed, ...restMessages } = sessionMessages.value;
+      const { [sessionId]: _removedMembers, ...restMembers } =
+        groupMembersMap.value;
       sessionMessages.value = restMessages;
+      groupMembersMap.value = restMembers;
       if (activeSessionId.value === sessionId) {
         activeSessionId.value = sessions.value[0]?.id || '';
         if (activeSessionId.value) {
@@ -388,21 +459,83 @@ export const useImConversationStore = defineStore(
       return data.id;
     }
 
+    async function createGroupChat(
+      groupName: string,
+      participantUserIds: string[],
+    ) {
+      const name = groupName.trim();
+      const members = [...new Set(participantUserIds)].filter(Boolean);
+      if (!name) {
+        return '';
+      }
+      const data = await post_chats({
+        body: {
+          canChat: true,
+          isStranger: false,
+          name,
+          participantUserIds: members,
+          type: 2,
+        },
+      });
+      return data.id;
+    }
+
+    async function addGroupMembers(
+      conversationId: string,
+      participantUserIds: string[],
+    ) {
+      const members = [...new Set(participantUserIds)].filter(Boolean);
+      if (members.length === 0) {
+        return;
+      }
+      await patch_chats_id({
+        id: conversationId,
+        body: {
+          participantUserIds: members,
+        },
+      });
+      await fetchConversationDetail(conversationId);
+    }
+
+    async function updateGroupName(conversationId: string, name: string) {
+      const nextName = name.trim();
+      if (!nextName) {
+        return;
+      }
+      const data = await patch_chats_id({
+        id: conversationId,
+        body: {
+          name: nextName,
+        },
+      });
+      const target = sessions.value.find((item) => item.id === conversationId);
+      if (target) {
+        target.name = data.name || nextName;
+      }
+    }
+
     return {
       activeSession,
       activeSessionId,
       clearCurrentMessages,
       clearSessionMessages,
       createDirectChat,
+      createGroupChat,
+      addGroupMembers,
       currentMessages,
+      currentGroupMembers,
       currentUserAvatar,
+      currentUserId,
       currentUserName,
       ensureCurrentUserId,
       fetchConversationDetail,
       fetchSessions,
+      groupMembersMap,
       hasUnreadSessions,
+      isActiveGroup,
       loadingMessages,
       loadingSessions,
+      markSessionRead,
       removeCurrentChat,
       removeSession,
       selectSession,
@@ -411,7 +544,7 @@ export const useImConversationStore = defineStore(
       sessionMessages,
       sessions,
       setupWs,
-      markSessionRead,
+      updateGroupName,
     };
   },
 );

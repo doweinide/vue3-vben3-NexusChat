@@ -70,9 +70,6 @@ export class ChatService {
     if (body.type === 1 && uniqueUserIds.length !== 2) {
       throw new BadRequestException('单聊必须只有两个用户');
     }
-    if (body.type === 2 && uniqueUserIds.length < 3) {
-      throw new BadRequestException('群聊至少需要三个用户');
-    }
 
     const userCount = await this.prisma.user.count({
       where: { id: { in: uniqueUserIds } },
@@ -394,15 +391,62 @@ export class ChatService {
     body: typeof UpdateConversationRequestSchema.Type,
   ) {
     await this.ensureParticipant(id, userId);
-    const updated = await this.prisma.conversation.update({
+    const conversation = await this.prisma.conversation.findUnique({
       where: { id },
-      data: {
-        name: body.name,
-        avatar: body.avatar,
-        canChat: body.canChat,
-        isStranger: body.isStranger,
+      include: {
+        participants: {
+          select: { userId: true },
+        },
       },
     });
+    if (!conversation) {
+      throw new NotFoundException('会话不存在');
+    }
+    if (body.participantUserIds && conversation.type !== 2) {
+      throw new BadRequestException('仅群聊支持拉人');
+    }
+
+    const existingUserIds = new Set(
+      conversation.participants.map((item) => item.userId),
+    );
+    const appendUserIds = [...new Set(body.participantUserIds || [])].filter(
+      (targetUserId) => !existingUserIds.has(targetUserId),
+    );
+    if (appendUserIds.length > 0) {
+      const userCount = await this.prisma.user.count({
+        where: { id: { in: appendUserIds } },
+      });
+      if (userCount !== appendUserIds.length) {
+        throw new NotFoundException('存在无效的用户ID');
+      }
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const updatedConversation = await tx.conversation.update({
+        where: { id },
+        data: {
+          name: body.name,
+          avatar: body.avatar,
+          canChat: body.canChat,
+          isStranger: body.isStranger,
+        },
+      });
+      if (appendUserIds.length > 0) {
+        await tx.conversationParticipant.createMany({
+          data: appendUserIds.map((targetUserId) => ({
+            conversationId: id,
+            role: 3,
+            userId: targetUserId,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      return updatedConversation;
+    });
+
+    if (appendUserIds.length > 0) {
+      this.invalidateParticipantCache(id);
+    }
 
     return ResponseBuilder.success(updated, '更新会话成功');
   }

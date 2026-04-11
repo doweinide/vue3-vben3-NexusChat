@@ -20,6 +20,8 @@ const uiStore = useImUiStore();
 const conversationRefs = storeToRefs(conversationStore);
 const socialRefs = storeToRefs(socialStore);
 const uiRefs = storeToRefs(uiStore);
+const newGroupName = ref('');
+const selectedGroupFriendIds = ref<string[]>([]);
 
 const filteredSessions = computed(() => {
   if (uiRefs.panelMode.value !== 'chats') {
@@ -51,6 +53,14 @@ const filteredRequests = computed(() => {
     : [];
 });
 
+const pendingRequests = computed(() => {
+  return filteredRequests.value.filter((item) => item.status === 0);
+});
+
+const processedRequests = computed(() => {
+  return filteredRequests.value.filter((item) => item.status !== 0);
+});
+
 const filteredBlocks = computed(() => {
   if (uiRefs.panelMode.value !== 'blocks') {
     return [];
@@ -71,6 +81,10 @@ const loadingSidebar = computed(() => {
   return (
     conversationRefs.loadingSessions.value || socialRefs.loadingSocial.value
   );
+});
+
+const availableFriends = computed(() => {
+  return socialRefs.friends.value;
 });
 
 async function switchMode(mode: SidebarMode) {
@@ -112,6 +126,7 @@ async function reloadByMode() {
 async function selectSession(sessionId: string) {
   uiStore.setPanelMode('chats');
   uiStore.hideMobileSidebar();
+  uiStore.closeGroupMembersPanel();
   uiStore.closeMenus();
   await conversationStore.selectSession(sessionId);
 }
@@ -142,28 +157,77 @@ async function submitFriendRequest() {
 }
 
 async function createAction() {
-  if (uiRefs.panelMode.value === 'chats') {
-    await switchMode('friends');
-    message.info('请在好友列表中选择联系人发起会话');
+  if (availableFriends.value.length === 0) {
+    await socialStore.loadFriends();
+  }
+  newGroupName.value = '';
+  selectedGroupFriendIds.value = [];
+  uiStore.openCreateGroupModal();
+}
+
+function closeCreateGroupModal() {
+  uiStore.closeCreateGroupModal();
+}
+
+async function createGroupChat() {
+  const groupName = newGroupName.value.trim();
+  if (!groupName) {
+    message.warning('请输入群聊名称');
     return;
   }
-  if (uiRefs.panelMode.value === 'requests') {
-    await submitFriendRequest();
+  const chatId = await conversationStore.createGroupChat(
+    groupName,
+    selectedGroupFriendIds.value,
+  );
+  if (!chatId) {
+    message.error('创建群聊失败，请稍后重试');
     return;
   }
-  await switchMode('requests');
+  closeCreateGroupModal();
+  await switchMode('chats');
+  await conversationStore.fetchSessions();
+  await selectSession(chatId);
+}
+
+async function copyCurrentUserId() {
+  const userId = conversationRefs.currentUserId.value;
+  if (!userId) {
+    message.warning('当前用户ID为空');
+    return;
+  }
+  await navigator.clipboard.writeText(userId);
+  message.success(`已复制用户ID：${userId}`);
+}
+
+function getRequestStatusText(status: number) {
+  if (status === 1) {
+    return '已同意';
+  }
+  if (status === 2) {
+    return '已拒绝';
+  }
+  return '待处理';
 }
 
 const imStore = proxyRefs({
   activeSessionId: conversationRefs.activeSessionId,
   approveRequest: socialStore.approveRequest,
   blockFriend: socialStore.blockFriend,
+  closeCreateGroupModal,
   createAction,
+  createGroupChat,
   currentUserAvatar: conversationRefs.currentUserAvatar,
+  currentUserId: conversationRefs.currentUserId,
   currentUserName: conversationRefs.currentUserName,
+  copyCurrentUserId,
+  newGroupName,
+  selectedGroupFriendIds,
+  availableFriends,
   filteredBlocks,
   filteredFriends,
   filteredRequests,
+  pendingRequests,
+  processedRequests,
   filteredSessions,
   hasPendingRequests: socialRefs.hasPendingRequests,
   hasUnreadSessions: conversationRefs.hasUnreadSessions,
@@ -179,11 +243,13 @@ const imStore = proxyRefs({
   setStatus: uiStore.setStatus,
   showMobileSidebar: uiRefs.showMobileSidebar,
   showProfileMenu: uiRefs.showProfileMenu,
+  showCreateGroupModal: uiRefs.showCreateGroupModal,
   sidebarSearchPlaceholder: uiRefs.sidebarSearchPlaceholder,
   startChatWithFriend,
   statusText: uiRefs.statusText,
   submitFriendRequest,
   switchMode,
+  getRequestStatusText,
   toggleProfileMenu: uiStore.toggleProfileMenu,
   unblockUser: socialStore.unblockUser,
 });
@@ -365,38 +431,90 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div
-        v-for="request in imStore.filteredRequests"
-        v-show="imStore.panelMode === 'requests'"
-        :key="request.id"
-        class="rounded-2xl border border-white/5 bg-white/5 p-3"
-      >
-        <div class="flex items-center gap-3">
-          <img
-            :src="request.fromUserAvatar || 'https://i.pravatar.cc/150?img=1'"
-            class="size-9 rounded-full object-cover"
-          />
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-semibold text-white">
-              {{ request.fromUserName }}
+      <div v-show="imStore.panelMode === 'requests'" class="space-y-3">
+        <div>
+          <div class="mb-2 px-1 text-[11px] font-semibold text-amber-300">
+            待处理申请（{{ imStore.pendingRequests.length }}）
+          </div>
+          <div
+            v-if="imStore.pendingRequests.length === 0"
+            class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
+          >
+            暂无待处理申请
+          </div>
+          <div
+            v-for="request in imStore.pendingRequests"
+            :key="request.id"
+            class="rounded-2xl border border-white/5 bg-white/5 p-3"
+          >
+            <div class="flex items-center gap-3">
+              <img
+                :src="
+                  request.fromUserAvatar || 'https://i.pravatar.cc/150?img=1'
+                "
+                class="size-9 rounded-full object-cover"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-semibold text-white">
+                  {{ request.fromUserName }}
+                </div>
+                <div class="text-xs text-gray-300">
+                  {{ request.message ? `${request.message}` : '无附加留言' }}
+                </div>
+              </div>
             </div>
-            <div class="text-xs text-gray-300">
-              {{ request.message ? `${request.message}` : '无附加留言' }}
+            <div class="mt-2 flex gap-2">
+              <button
+                class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
+                @click="imStore.approveRequest(request.id)"
+              >
+                同意
+              </button>
+              <button
+                class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
+                @click="imStore.rejectRequest(request.id)"
+              >
+                拒绝
+              </button>
             </div>
           </div>
-          <div class="mt-2 flex gap-2">
-            <button
-              class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
-              @click="imStore.approveRequest(request.id)"
-            >
-              同意
-            </button>
-            <button
-              class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
-              @click="imStore.rejectRequest(request.id)"
-            >
-              拒绝
-            </button>
+        </div>
+        <div>
+          <div class="mb-2 px-1 text-[11px] font-semibold text-gray-400">
+            已处理申请（{{ imStore.processedRequests.length }}）
+          </div>
+          <div
+            v-if="imStore.processedRequests.length === 0"
+            class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
+          >
+            暂无已处理申请
+          </div>
+          <div
+            v-for="request in imStore.processedRequests"
+            :key="request.id"
+            class="rounded-2xl border border-white/5 bg-white/5 p-3 opacity-85"
+          >
+            <div class="flex items-center gap-3">
+              <img
+                :src="
+                  request.fromUserAvatar || 'https://i.pravatar.cc/150?img=1'
+                "
+                class="size-9 rounded-full object-cover"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-semibold text-white">
+                  {{ request.fromUserName }}
+                </div>
+                <div class="text-xs text-gray-300">
+                  {{ request.message ? `${request.message}` : '无附加留言' }}
+                </div>
+              </div>
+              <span
+                class="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-gray-300"
+              >
+                {{ imStore.getRequestStatusText(request.status) }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -454,7 +572,9 @@ onBeforeUnmount(() => {
       <img
         :src="imStore.currentUserAvatar"
         alt="My Profile"
-        class="size-10 rounded-full object-cover"
+        class="size-10 cursor-pointer rounded-full object-cover"
+        title="点击复制用户ID"
+        @click="imStore.copyCurrentUserId()"
       />
       <div class="flex-1">
         <div class="text-sm font-semibold text-white">
@@ -508,6 +628,71 @@ onBeforeUnmount(() => {
           <IconifyIcon icon="lucide:moon" class="size-3.5 text-amber-400" />
           Away
         </button>
+      </div>
+    </div>
+
+    <div
+      v-if="imStore.showCreateGroupModal"
+      class="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+    >
+      <div
+        class="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b1220] p-4"
+      >
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="text-base font-semibold text-white">新建群聊</h3>
+          <button
+            class="rounded-lg p-1.5 text-gray-400 transition hover:bg-white/10 hover:text-white"
+            @click="imStore.closeCreateGroupModal()"
+          >
+            <IconifyIcon icon="lucide:x" class="size-4" />
+          </button>
+        </div>
+        <input
+          v-model="imStore.newGroupName"
+          type="text"
+          placeholder="群聊名称"
+          class="mb-3 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200 placeholder-gray-500 outline-none"
+        />
+        <div class="mb-2 text-[11px] text-gray-500">
+          可直接创建空群，后续在群成员管理中继续拉人
+        </div>
+        <div
+          class="mb-3 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-white/10 bg-black/20 p-2"
+        >
+          <label
+            v-for="friend in imStore.availableFriends"
+            :key="friend.id"
+            class="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"
+          >
+            <input
+              v-model="imStore.selectedGroupFriendIds"
+              type="checkbox"
+              :value="friend.friendId"
+              class="size-4 rounded border-white/20 bg-white/5 text-rose-500"
+            />
+            <img
+              :src="friend.avatar || 'https://i.pravatar.cc/150?img=1'"
+              class="size-7 rounded-full object-cover"
+            />
+            <span class="truncate text-xs text-gray-200">
+              {{ friend.remark || friend.name }}
+            </span>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <button
+            class="flex-1 rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300 transition hover:bg-white/10"
+            @click="imStore.closeCreateGroupModal()"
+          >
+            取消
+          </button>
+          <button
+            class="flex-1 rounded-xl bg-rose-500/20 px-3 py-2 text-xs text-rose-300 transition hover:bg-rose-500/30"
+            @click="imStore.createGroupChat()"
+          >
+            创建群聊
+          </button>
+        </div>
       </div>
     </div>
   </aside>
