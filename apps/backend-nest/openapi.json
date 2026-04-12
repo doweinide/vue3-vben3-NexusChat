@@ -4603,6 +4603,176 @@
         }
       }
     },
+    "/api/chats/{id}/typing": {
+      "post": {
+        "summary": "上报会话输入状态",
+        "description": "客户端通过HTTP上报正在输入状态，并通过WS广播给会话成员",
+        "tags": [
+          "聊天管理"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "operationId": "ChatController_typing",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "路径参数 ID，CUID 格式"
+            },
+            "required": true,
+            "description": "路径参数 ID，CUID 格式",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isTyping": {
+                    "type": "boolean",
+                    "nullable": true,
+                    "default": true,
+                    "description": "是否正在输入"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "响应状态码，200表示成功，其他表示错误"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "响应消息，描述操作结果"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "会话ID"
+                        },
+                        "isTyping": {
+                          "type": "boolean",
+                          "nullable": true,
+                          "description": "是否正在输入"
+                        },
+                        "sentAt": {
+                          "type": "string",
+                          "nullable": true,
+                          "format": "date",
+                          "description": "上报时间"
+                        },
+                        "userId": {
+                          "type": "string",
+                          "description": "用户ID"
+                        },
+                        "userName": {
+                          "type": "string",
+                          "description": "用户名称"
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "sentAt",
+                        "userId",
+                        "userName"
+                      ],
+                      "description": "响应数据"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 400
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "请求参数验证失败"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "number",
+                      "example": 401
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "未授权访问"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/im/friends/requests/{id}/approve": {
       "patch": {
         "summary": "同意好友申请",

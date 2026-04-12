@@ -7,6 +7,8 @@ import { message } from 'ant-design-vue';
 
 import { useImUiStore } from '#/store/im-ui';
 
+import ImUserAvatar from './im-user-avatar.vue';
+
 interface MessageItem {
   avatar?: string;
   delivered?: boolean;
@@ -86,11 +88,6 @@ function menus() {
   return base;
 }
 
-function getAvatarText() {
-  const source = props.msg.senderName || '';
-  return source.slice(0, 1).toUpperCase() || '?';
-}
-
 function getRoleLabel(role?: number) {
   if (role === 1) {
     return '群主';
@@ -110,20 +107,14 @@ function getRoleLabel(role?: number) {
     >
       <div
         v-if="msg.sender === 'other'"
-        class="mb-1 hidden size-8 self-start overflow-hidden rounded-full ring-1 ring-white/10 sm:flex"
+        class="mb-1 hidden self-start sm:block"
       >
-        <img
-          v-if="msg.avatar"
-          :src="msg.avatar"
-          alt="Avatar"
-          class="size-full object-cover"
+        <ImUserAvatar
+          :avatar="msg.avatar"
+          :name="msg.senderName"
+          wrapper-class="size-8 overflow-hidden rounded-full ring-1 ring-white/10"
+          fallback-class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
         />
-        <div
-          v-else
-          class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
-        >
-          {{ getAvatarText() }}
-        </div>
       </div>
 
       <div
@@ -205,22 +196,13 @@ function getRoleLabel(role?: number) {
         </div>
       </div>
 
-      <div
-        v-if="msg.sender === 'me'"
-        class="mb-1 hidden size-8 self-start overflow-hidden rounded-full ring-1 ring-white/10 sm:flex"
-      >
-        <img
-          v-if="msg.avatar"
-          :src="msg.avatar"
-          alt="Avatar"
-          class="size-full object-cover"
+      <div v-if="msg.sender === 'me'" class="mb-1 hidden self-start sm:block">
+        <ImUserAvatar
+          :avatar="msg.avatar"
+          :name="msg.senderName"
+          wrapper-class="size-8 overflow-hidden rounded-full ring-1 ring-white/10"
+          fallback-class="flex size-full items-center justify-center bg-rose-500/30 text-[10px] font-semibold text-white"
         />
-        <div
-          v-else
-          class="flex size-full items-center justify-center bg-rose-500/30 text-[10px] font-semibold text-white"
-        >
-          {{ getAvatarText() }}
-        </div>
       </div>
     </div>
   </VbenContextMenu>

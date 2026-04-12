@@ -26,6 +26,26 @@ type MessageNewEvent = {
   message: any;
 };
 
+type ConversationTypingEvent = {
+  conversationId: string;
+  data?: {
+    conversationId?: string;
+    isTyping: boolean;
+    sentAt: string;
+    userId: string;
+    userName: string;
+  };
+};
+
+type PresenceSnapshotEvent = {
+  userIds: string[];
+};
+
+type UserPresenceEvent = {
+  online: boolean;
+  userId: string;
+};
+
 /**
  * WebSocket 业务层确认回执响应
  */
@@ -215,14 +235,26 @@ class ChatWsClient {
     this.socket?.off('conversation:read', handler);
   }
 
+  offConversationTyping(handler: (payload: ConversationTypingEvent) => void) {
+    this.socket?.off('conversation:typing', handler);
+  }
+
   /** 取消新消息监听 */
   offMessageNew(handler: (payload: MessageNewEvent) => void) {
     this.socket?.off('message:new', handler);
   }
 
+  offPresenceSnapshot(handler: (payload: PresenceSnapshotEvent) => void) {
+    this.socket?.off('presence:snapshot', handler);
+  }
+
   /** 取消状态变更监听 */
   offStateChange(handler: (payload: WsStatePayload) => void) {
     this.stateListeners.delete(handler);
+  }
+
+  offUserPresence(handler: (payload: UserPresenceEvent) => void) {
+    this.socket?.off('user:presence', handler);
   }
 
   /** 注册鉴权失败监听 */
@@ -235,14 +267,26 @@ class ChatWsClient {
     this.socket?.on('conversation:read', handler);
   }
 
+  onConversationTyping(handler: (payload: ConversationTypingEvent) => void) {
+    this.socket?.on('conversation:typing', handler);
+  }
+
   /** 注册新消息监听 */
   onMessageNew(handler: (payload: MessageNewEvent) => void) {
     this.socket?.on('message:new', handler);
   }
 
+  onPresenceSnapshot(handler: (payload: PresenceSnapshotEvent) => void) {
+    this.socket?.on('presence:snapshot', handler);
+  }
+
   /** 注册状态变更监听 */
   onStateChange(handler: (payload: WsStatePayload) => void) {
     this.stateListeners.add(handler);
+  }
+
+  onUserPresence(handler: (payload: UserPresenceEvent) => void) {
+    this.socket?.on('user:presence', handler);
   }
 
   /**

@@ -216,6 +216,14 @@ export const MarkConversationReadRequestSchema = createSchema(
   '标记会话已读请求',
 );
 
+export const ConversationTypingRequestSchema = createSchema(
+  z.object({
+    isTyping: z.boolean().default(true).describe('是否正在输入'),
+  }),
+  'ConversationTypingRequest',
+  '会话输入状态上报请求',
+);
+
 export const ConversationResponseSchema = createResponseSchema(
   ConversationSchema,
   'ConversationResponse',
@@ -238,6 +246,18 @@ export const MarkConversationReadResponseSchema = createResponseSchema(
   ConversationParticipantSchema,
   'MarkConversationReadResponse',
   '标记已读响应',
+);
+
+export const ConversationTypingResponseSchema = createResponseSchema(
+  z.object({
+    conversationId: z.string().describe('会话ID'),
+    isTyping: z.boolean().describe('是否正在输入'),
+    sentAt: z.date().describe('上报时间'),
+    userId: z.string().describe('用户ID'),
+    userName: z.string().describe('用户名称'),
+  }),
+  'ConversationTypingResponse',
+  '会话输入状态响应',
 );
 
 export const ClearConversationMessagesResponseSchema = createResponseSchema(

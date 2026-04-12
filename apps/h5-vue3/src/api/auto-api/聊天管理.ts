@@ -1,5 +1,5 @@
 import { request } from '#/api/request';
-import type { delete_chats_id_messages_request, delete_chats_id_messages_response, delete_chats_id_request, delete_chats_id_response, get_chats_id_request, get_chats_id_response, get_chats_request, get_chats_response, patch_chats_id_read_request, patch_chats_id_read_response, patch_chats_id_request, patch_chats_id_response, post_chats_id_messages_request, post_chats_id_messages_response, post_chats_request, post_chats_response } from './types';
+import type { delete_chats_id_messages_request, delete_chats_id_messages_response, delete_chats_id_request, delete_chats_id_response, get_chats_id_request, get_chats_id_response, get_chats_request, get_chats_response, patch_chats_id_read_request, patch_chats_id_read_response, patch_chats_id_request, patch_chats_id_response, post_chats_id_messages_request, post_chats_id_messages_response, post_chats_id_typing_request, post_chats_id_typing_response, post_chats_request, post_chats_response } from './types';
 
 /**
  * 发送消息
@@ -104,6 +104,20 @@ export const patch_chats_id_read = async (params: patch_chats_id_read_request, c
   const response = await request<patch_chats_id_read_response['data']>({
     url: `/api/chats/${params.id}/read`,
     method: 'PATCH',
+    data: params.body,
+    ...config,
+  });
+  return response;
+};
+
+/**
+ * 上报会话输入状态
+ * 客户端通过HTTP上报正在输入状态，并通过WS广播给会话成员
+ */
+export const post_chats_id_typing = async (params: post_chats_id_typing_request, config?: any): Promise<post_chats_id_typing_response['data']> => {
+  const response = await request<post_chats_id_typing_response['data']>({
+    url: `/api/chats/${params.id}/typing`,
+    method: 'POST',
     data: params.body,
     ...config,
   });

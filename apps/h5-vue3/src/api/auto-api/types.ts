@@ -617,6 +617,32 @@ export type patch_chats_id_read_response = {
 };
 };
 };
+export interface post_chats_id_typing_request {
+  id: string;
+  body: {
+  /** 是否正在输入 */
+  isTyping?: boolean;
+};
+}
+export type post_chats_id_typing_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应消息，描述操作结果 */
+  message: string;
+  /** 响应数据 */
+  data: {
+  /** 会话ID */
+  conversationId: string;
+  /** 是否正在输入 */
+  isTyping?: boolean;
+  /** 上报时间 */
+  sentAt: string;
+  /** 用户ID */
+  userId: string;
+  /** 用户名称 */
+  userName: string;
+};
+};
 export interface patch_im_friends_requests_id_approve_request {
   id: string;
 }

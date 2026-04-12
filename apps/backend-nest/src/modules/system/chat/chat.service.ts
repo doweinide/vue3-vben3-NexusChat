@@ -1,6 +1,7 @@
 import { PrismaService } from '@/prisma/prisma.service';
 import {
   ConversationQuerySchema,
+  ConversationTypingRequestSchema,
   CreateConversationRequestSchema,
   CreateMessageRequestSchema,
   MarkConversationReadRequestSchema,
@@ -383,6 +384,29 @@ export class ChatService {
       },
       '退出会话成功',
     );
+  }
+
+  async reportTyping(
+    userId: string,
+    id: string,
+    body: typeof ConversationTypingRequestSchema.Type,
+  ) {
+    await this.ensureParticipant(id, userId);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        username: true,
+      },
+    });
+    const payload = {
+      conversationId: id,
+      isTyping: body.isTyping,
+      sentAt: new Date(),
+      userId,
+      userName: user?.name || user?.username || userId,
+    };
+    return ResponseBuilder.success(payload, '输入状态上报成功');
   }
 
   async update(

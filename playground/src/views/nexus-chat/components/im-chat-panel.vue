@@ -1,5 +1,12 @@
 <script lang="ts" setup>
-import { computed, nextTick, proxyRefs, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  proxyRefs,
+  ref,
+  watch,
+} from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
@@ -11,6 +18,7 @@ import { useImSocialStore } from '#/store/im-social';
 import { useImUiStore } from '#/store/im-ui';
 
 import ImMessageBubble from './im-message-bubble.vue';
+import ImUserAvatar from './im-user-avatar.vue';
 
 const conversationStore = useImConversationStore();
 const socialStore = useImSocialStore();
@@ -20,10 +28,13 @@ const socialRefs = storeToRefs(socialStore);
 const uiRefs = storeToRefs(uiStore);
 
 const headerStatusText = computed(() => {
-  if (uiRefs.isContactTyping.value) {
-    return 'Typing...';
+  if (conversationRefs.typingHint.value) {
+    return conversationRefs.typingHint.value;
   }
-  return conversationRefs.activeSession.value ? 'Online' : 'No Session';
+  if (!conversationRefs.activeSession.value) {
+    return 'No Session';
+  }
+  return conversationRefs.isActiveSessionOnline.value ? 'Online' : 'Offline';
 });
 const groupNameDraft = ref('');
 const selectedInviteFriendIds = ref<string[]>([]);
@@ -142,6 +153,8 @@ async function addGroupMembers() {
 
 const imStore = proxyRefs({
   activeSession: conversationRefs.activeSession,
+  activeSessionDisplayAvatar: conversationRefs.activeSessionDisplayAvatar,
+  activeSessionDisplayName: conversationRefs.activeSessionDisplayName,
   appendEmoji: uiStore.appendEmoji,
   clearCurrentMessages,
   closeGroupMembersPanel: uiStore.closeGroupMembersPanel,
@@ -151,6 +164,7 @@ const imStore = proxyRefs({
   headerStatusText,
   inputValue: uiRefs.inputValue,
   isActiveGroup: conversationRefs.isActiveGroup,
+  isActiveSessionOnline: conversationRefs.isActiveSessionOnline,
   markCurrentRead,
   onMemberButtonClick,
   removeCurrentChat,
@@ -160,6 +174,7 @@ const imStore = proxyRefs({
   addMembersSubmitting,
   sendAttachment,
   sendMessage,
+  typingHint: conversationRefs.typingHint,
   showGroupMembersPanel: uiRefs.showGroupMembersPanel,
   showEmojiPicker: uiRefs.showEmojiPicker,
   showHeaderMenu: uiRefs.showHeaderMenu,
@@ -173,6 +188,38 @@ const textareaRef = ref<HTMLTextAreaElement>();
 const messageContainerRef = ref<HTMLDivElement>();
 const autoScrollThreshold = 48;
 const isPinnedToBottom = ref(true);
+let stopTypingTimer: null | ReturnType<typeof setTimeout> = null;
+let lastTypingNotifyTs = 0;
+
+function scheduleStopTyping() {
+  if (stopTypingTimer) {
+    clearTimeout(stopTypingTimer);
+  }
+  stopTypingTimer = setTimeout(() => {
+    void conversationStore.notifyTyping(false);
+  }, 2500);
+}
+
+function reportTypingIfNeeded() {
+  if (!conversationRefs.activeSessionId.value) {
+    return;
+  }
+  const content = uiRefs.inputValue.value.trim();
+  if (!content) {
+    void conversationStore.notifyTyping(false);
+    if (stopTypingTimer) {
+      clearTimeout(stopTypingTimer);
+      stopTypingTimer = null;
+    }
+    return;
+  }
+  const now = Date.now();
+  if (now - lastTypingNotifyTs > 1200) {
+    lastTypingNotifyTs = now;
+    void conversationStore.notifyTyping(true);
+  }
+  scheduleStopTyping();
+}
 
 function resizeInput() {
   const textarea = textareaRef.value;
@@ -210,6 +257,11 @@ async function scrollToBottom(behavior: ScrollBehavior = 'auto') {
 }
 
 async function onSendMessage() {
+  if (stopTypingTimer) {
+    clearTimeout(stopTypingTimer);
+    stopTypingTimer = null;
+  }
+  await conversationStore.notifyTyping(false);
   await imStore.sendMessage();
   resizeInput();
   await scrollToBottom('auto');
@@ -222,6 +274,7 @@ async function onSendAttachment() {
 
 function onInput() {
   resizeInput();
+  reportTypingIfNeeded();
 }
 
 function onInputKeydown(event: KeyboardEvent) {
@@ -234,6 +287,11 @@ function onInputKeydown(event: KeyboardEvent) {
 watch(
   () => imStore.activeSession?.id,
   async () => {
+    if (stopTypingTimer) {
+      clearTimeout(stopTypingTimer);
+      stopTypingTimer = null;
+    }
+    lastTypingNotifyTs = 0;
     await scrollToBottom('auto');
   },
   { immediate: true },
@@ -247,6 +305,13 @@ watch(
     }
   },
 );
+
+onBeforeUnmount(() => {
+  if (stopTypingTimer) {
+    clearTimeout(stopTypingTimer);
+  }
+  void conversationStore.notifyTyping(false);
+});
 </script>
 
 <template>
@@ -264,30 +329,48 @@ watch(
           <IconifyIcon icon="lucide:menu" class="size-5 text-gray-300" />
         </button>
         <div class="relative">
-          <img
-            :src="
-              imStore.activeSession?.avatar || 'https://i.pravatar.cc/150?img=1'
-            "
-            :alt="imStore.activeSession?.name || 'Chat'"
-            class="size-10 rounded-full object-cover ring-1 ring-white/10"
+          <ImUserAvatar
+            :avatar="imStore.activeSessionDisplayAvatar"
+            :name="imStore.activeSessionDisplayName"
+            :alt="imStore.activeSessionDisplayName || 'Chat'"
+            wrapper-class="size-10 overflow-hidden rounded-full ring-1 ring-white/10"
+            fallback-class="flex size-full items-center justify-center bg-white/10 text-xs font-semibold text-gray-200"
           />
           <div
             class="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-[#111827] bg-emerald-500"
             :class="[
-              imStore.activeSession?.online ? 'bg-emerald-500' : 'bg-amber-400',
+              imStore.isActiveSessionOnline ? 'bg-emerald-500' : 'bg-amber-400',
             ]"
           ></div>
         </div>
         <div>
           <h2 class="font-display text-lg font-bold leading-tight text-white">
-            {{ imStore.activeSession?.name || 'No Chat Selected' }}
+            {{ imStore.activeSessionDisplayName || 'No Chat Selected' }}
           </h2>
-          <p class="mt-0.5 text-xs font-medium tracking-wide text-emerald-400">
+          <p
+            class="mt-0.5 text-xs font-medium tracking-wide"
+            :class="[
+              imStore.typingHint
+                ? 'text-violet-300'
+                : imStore.isActiveSessionOnline
+                  ? 'text-emerald-400'
+                  : 'text-gray-400',
+            ]"
+          >
             {{ imStore.headerStatusText }}
           </p>
         </div>
       </div>
       <div class="flex items-center gap-2 sm:gap-4">
+        <div
+          v-if="imStore.typingHint"
+          class="hidden items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-2.5 py-1 text-[11px] text-violet-300 sm:flex"
+        >
+          <span
+            class="size-1.5 animate-pulse rounded-full bg-violet-300 shadow-[0_0_6px_rgba(196,181,253,0.9)]"
+          ></span>
+          <span>{{ imStore.typingHint }}</span>
+        </div>
         <button
           class="rounded-full bg-white/5 p-2.5 text-rose-400 transition-colors hover:bg-white/10 hover:text-rose-300"
         >

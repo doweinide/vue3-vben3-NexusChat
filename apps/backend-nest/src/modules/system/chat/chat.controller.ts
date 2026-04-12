@@ -10,6 +10,8 @@ import {
   ConversationDetailResponseSchema,
   ConversationQuerySchema,
   ConversationResponseSchema,
+  ConversationTypingRequestSchema,
+  ConversationTypingResponseSchema,
   CreateConversationRequestSchema,
   CreateMessageRequestSchema,
   CreateMessageResponseSchema,
@@ -165,6 +167,34 @@ export class ChatController {
   @UseGuards(PassportAuthGuard('jwt'))
   remove(@Request() req, @ZodParam('id') id: string) {
     return this.chatService.remove(req.user.id, id);
+  }
+
+  @ApiPost({
+    path: ':id/typing',
+    summary: '上报会话输入状态',
+    description: '客户端通过HTTP上报正在输入状态，并通过WS广播给会话成员',
+    tags: ['聊天管理'],
+    paramSchema: IdParamSchema,
+    bodySchema: ConversationTypingRequestSchema,
+    responseSchema: ConversationTypingResponseSchema,
+    requireAuth: true,
+  })
+  @UseGuards(PassportAuthGuard('jwt'))
+  async typing(
+    @Request() req,
+    @ZodParam('id') id: string,
+    @ZodBody() body: typeof ConversationTypingRequestSchema.Type,
+  ) {
+    const result = await this.chatService.reportTyping(req.user.id, id, body);
+    const participantUserIds =
+      await this.chatService.getConversationParticipantUserIds(id);
+    this.chatGateway.emitConversationTyping(
+      id,
+      req.user.id,
+      participantUserIds,
+      result.data,
+    );
+    return result;
   }
 
   @ApiPatch({

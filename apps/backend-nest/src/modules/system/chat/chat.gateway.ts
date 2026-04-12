@@ -43,6 +43,8 @@ type ChatSocket = Socket & {
     origin: true, // 允许跨域
     credentials: true,
   },
+  pingInterval: 5000,
+  pingTimeout: 6000,
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(ChatGateway.name);
@@ -50,6 +52,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   // 注入 Socket.io 的服务端实例
   @WebSocketServer()
   private readonly server!: Server;
+  private readonly userSocketIds = new Map<string, Set<string>>();
 
   constructor(
     private readonly chatService: ChatService,
@@ -73,6 +76,22 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  emitConversationTyping(
+    conversationId: string,
+    actorUserId: string,
+    participantUserIds: string[],
+    payload: unknown,
+  ) {
+    this.broadcastToUsers(
+      participantUserIds.filter((userId) => userId !== actorUserId),
+      'conversation:typing',
+      {
+        conversationId,
+        data: payload,
+      },
+    );
+  }
+
   /**
    * 推送“新消息”事件给相关参与者
    */
@@ -84,6 +103,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.broadcastToUsers(participantUserIds, 'message:new', {
       conversationId,
       message: payload,
+    });
+  }
+
+  emitUserPresence(online: boolean, userId: string) {
+    this.server.emit('user:presence', {
+      online,
+      userId,
     });
   }
 
@@ -118,6 +144,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       // 4. 让当前连接加入对应的“用户房间”，方便针对单个用户推送消息
       client.join(this.getUserRoom(userId));
+      this.registerUserSocket(userId, client.id);
+      client.emit('presence:snapshot', {
+        userIds: [...this.userSocketIds.keys()],
+      });
 
       this.logger.log(`chat ws connected: user=${userId}, socket=${client.id}`);
     } catch {
@@ -132,6 +162,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   handleDisconnect(client: ChatSocket) {
     const userId = client.data.user?.id;
     if (userId) {
+      this.unregisterUserSocket(userId, client.id);
       this.logger.log(
         `chat ws disconnected: user=${userId}, socket=${client.id}`,
       );
@@ -303,5 +334,29 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
    */
   private getUserRoom(userId: string) {
     return `user:${userId}`;
+  }
+
+  private registerUserSocket(userId: string, socketId: string) {
+    const sockets = this.userSocketIds.get(userId) || new Set<string>();
+    const wasOnline = sockets.size > 0;
+    sockets.add(socketId);
+    this.userSocketIds.set(userId, sockets);
+    if (!wasOnline) {
+      this.emitUserPresence(true, userId);
+    }
+  }
+
+  private unregisterUserSocket(userId: string, socketId: string) {
+    const sockets = this.userSocketIds.get(userId);
+    if (!sockets) {
+      return;
+    }
+    sockets.delete(socketId);
+    if (sockets.size === 0) {
+      this.userSocketIds.delete(userId);
+      this.emitUserPresence(false, userId);
+      return;
+    }
+    this.userSocketIds.set(userId, sockets);
   }
 }

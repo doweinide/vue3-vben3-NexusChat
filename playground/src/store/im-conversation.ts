@@ -13,6 +13,7 @@ import {
   patch_chats_id_read,
   post_chats,
   post_chats_id_messages,
+  post_chats_id_typing,
 } from '#/api/auto-api/聊天管理';
 import { chatWsClient } from '#/api/ws';
 import { useAuthStore } from '#/store/auth';
@@ -50,6 +51,16 @@ export interface GroupMember {
   username: string;
 }
 
+interface TypingUsers {
+  [conversationId: string]: {
+    [userId: string]: string;
+  };
+}
+
+interface UserPresence {
+  [userId: string]: boolean;
+}
+
 const attachmentImages = [
   'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop',
   'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=2000&auto=format&fit=crop',
@@ -66,6 +77,9 @@ export const useImConversationStore = defineStore(
     const sessions = ref<ChatSession[]>([]);
     const sessionMessages = ref<Record<string, ChatMessage[]>>({});
     const groupMembersMap = ref<Record<string, GroupMember[]>>({});
+    const typingUsersMap = ref<TypingUsers>({});
+    const userPresenceMap = ref<UserPresence>({});
+    const activePeerUserId = ref('');
     const activeSessionId = ref('');
     const loadingSessions = ref(false);
     const loadingMessages = ref(false);
@@ -101,6 +115,63 @@ export const useImConversationStore = defineStore(
         return [];
       }
       return groupMembersMap.value[activeSessionId.value] || [];
+    });
+    const activePeerMember = computed(() => {
+      if (!activeSession.value || activeSession.value.type !== 1) {
+        return undefined;
+      }
+      return currentGroupMembers.value.find(
+        (item) => item.userId !== currentUserId.value,
+      );
+    });
+    const activeSessionDisplayName = computed(() => {
+      if (!activeSession.value) {
+        return 'No Chat Selected';
+      }
+      if (activeSession.value.type === 1 && activePeerMember.value?.username) {
+        return activePeerMember.value.username;
+      }
+      return activeSession.value.name;
+    });
+    const activeSessionDisplayAvatar = computed(() => {
+      if (!activeSession.value) {
+        return '';
+      }
+      if (activeSession.value.type === 1 && activePeerMember.value?.avatar) {
+        return activePeerMember.value.avatar;
+      }
+      return activeSession.value.avatar || '';
+    });
+    const activeTypingNames = computed(() => {
+      if (!activeSessionId.value) {
+        return [];
+      }
+      return Object.values(typingUsersMap.value[activeSessionId.value] || {});
+    });
+    const typingHint = computed(() => {
+      const names = activeTypingNames.value;
+      if (names.length === 0) {
+        return '';
+      }
+      if (activeSession.value?.type === 1) {
+        return `${names[0]} 正在输入...`;
+      }
+      if (names.length === 1) {
+        return `${names[0]} 正在输入...`;
+      }
+      return `${names[0]} 等${names.length}人正在输入...`;
+    });
+    const isActiveSessionOnline = computed(() => {
+      if (!activeSession.value) {
+        return false;
+      }
+      if (activeSession.value.type === 2) {
+        return true;
+      }
+      if (!activePeerUserId.value) {
+        return !!activeSession.value.online;
+      }
+      return !!userPresenceMap.value[activePeerUserId.value];
     });
 
     function getInitial(name?: string) {
@@ -184,7 +255,7 @@ export const useImConversationStore = defineStore(
         initial: getInitial(item.name),
         lastReadMessageId: item.lastReadMessageId,
         name: item.name || 'Unnamed Conversation',
-        online: true,
+        online: false,
         preview: item.preview || 'Start a conversation...',
         time: item.lastMessageAt
           ? new Date(item.lastMessageAt).toLocaleDateString()
@@ -203,6 +274,84 @@ export const useImConversationStore = defineStore(
         userId: item.userId,
         username: user.name || user.username || item.userId,
       };
+    }
+
+    const typingExpireTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+    function setTypingState(
+      conversationId: string,
+      userId: string,
+      userName: string,
+      isTyping: boolean,
+    ) {
+      if (!typingUsersMap.value[conversationId]) {
+        typingUsersMap.value[conversationId] = {};
+      }
+      const timerKey = `${conversationId}:${userId}`;
+      const existingTimer = typingExpireTimers.get(timerKey);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        typingExpireTimers.delete(timerKey);
+      }
+      if (isTyping) {
+        typingUsersMap.value[conversationId][userId] = userName || '对方';
+        const timer = setTimeout(() => {
+          if (!typingUsersMap.value[conversationId]) {
+            return;
+          }
+          const { [userId]: _removedUser, ...restUsers } =
+            typingUsersMap.value[conversationId];
+          if (Object.keys(restUsers).length === 0) {
+            const { [conversationId]: _removedConversation, ...restMap } =
+              typingUsersMap.value;
+            typingUsersMap.value = restMap;
+          } else {
+            typingUsersMap.value[conversationId] = restUsers;
+          }
+          typingExpireTimers.delete(timerKey);
+        }, 4000);
+        typingExpireTimers.set(timerKey, timer);
+        return;
+      }
+      const { [userId]: _removedUser, ...restUsers } =
+        typingUsersMap.value[conversationId];
+      if (Object.keys(restUsers).length === 0) {
+        const { [conversationId]: _removedConversation, ...restMap } =
+          typingUsersMap.value;
+        typingUsersMap.value = restMap;
+      } else {
+        typingUsersMap.value[conversationId] = restUsers;
+      }
+    }
+
+    function clearTypingState(conversationId: string) {
+      const { [conversationId]: _removedConversation, ...restMap } =
+        typingUsersMap.value;
+      typingUsersMap.value = restMap;
+      for (const [timerKey, timer] of typingExpireTimers) {
+        if (timerKey.startsWith(`${conversationId}:`)) {
+          clearTimeout(timer);
+          typingExpireTimers.delete(timerKey);
+        }
+      }
+    }
+
+    function updateSessionOnlineByPeer(conversationId: string) {
+      const target = sessions.value.find((item) => item.id === conversationId);
+      if (!target || target.type !== 1) {
+        return;
+      }
+      const participants = groupMembersMap.value[conversationId] || [];
+      const peer = participants.find(
+        (item) => item.userId !== currentUserId.value,
+      );
+      if (!peer) {
+        return;
+      }
+      target.online = !!userPresenceMap.value[peer.userId];
+      if (activeSessionId.value === conversationId) {
+        activePeerUserId.value = peer.userId;
+      }
     }
 
     function generateClientMsgId() {
@@ -272,6 +421,36 @@ export const useImConversationStore = defineStore(
         target.unreadCount = 0;
         target.lastReadMessageId = payload.data?.lastReadMessageId;
       });
+      chatWsClient.onConversationTyping((payload) => {
+        const conversationId =
+          payload.conversationId || payload.data?.conversationId;
+        const userId = payload.data?.userId;
+        if (!conversationId || !userId || userId === currentUserId.value) {
+          return;
+        }
+        setTypingState(
+          conversationId,
+          userId,
+          payload.data?.userName || '对方',
+          !!payload.data?.isTyping,
+        );
+      });
+      chatWsClient.onPresenceSnapshot((payload) => {
+        const nextPresence: UserPresence = {};
+        for (const userId of payload.userIds || []) {
+          nextPresence[userId] = true;
+        }
+        userPresenceMap.value = nextPresence;
+        for (const session of sessions.value) {
+          updateSessionOnlineByPeer(session.id);
+        }
+      });
+      chatWsClient.onUserPresence((payload) => {
+        userPresenceMap.value[payload.userId] = payload.online;
+        for (const session of sessions.value) {
+          updateSessionOnlineByPeer(session.id);
+        }
+      });
       wsListenersBound.value = true;
     }
 
@@ -328,6 +507,7 @@ export const useImConversationStore = defineStore(
             ? new Date(data.conversation.lastMessageAt).toLocaleDateString()
             : target.time;
         }
+        updateSessionOnlineByPeer(conversationId);
       } finally {
         loadingMessages.value = false;
       }
@@ -355,6 +535,7 @@ export const useImConversationStore = defineStore(
         chatWsClient.leaveConversation(previousId);
       }
       activeSessionId.value = sessionId;
+      activePeerUserId.value = '';
       chatWsClient.joinConversation(sessionId);
       await fetchConversationDetail(sessionId);
       await markSessionRead(sessionId);
@@ -419,6 +600,7 @@ export const useImConversationStore = defineStore(
       chatWsClient.leaveConversation(sessionId);
       await delete_chats_id({ id: sessionId });
       sessions.value = sessions.value.filter((item) => item.id !== sessionId);
+      clearTypingState(sessionId);
       const { [sessionId]: _removed, ...restMessages } = sessionMessages.value;
       const { [sessionId]: _removedMembers, ...restMembers } =
         groupMembersMap.value;
@@ -497,6 +679,20 @@ export const useImConversationStore = defineStore(
       await fetchConversationDetail(conversationId);
     }
 
+    async function notifyTyping(isTyping: boolean) {
+      if (!activeSessionId.value) {
+        return;
+      }
+      try {
+        await post_chats_id_typing({
+          id: activeSessionId.value,
+          body: {
+            isTyping,
+          },
+        });
+      } catch {}
+    }
+
     async function updateGroupName(conversationId: string, name: string) {
       const nextName = name.trim();
       if (!nextName) {
@@ -524,6 +720,11 @@ export const useImConversationStore = defineStore(
       addGroupMembers,
       currentMessages,
       currentGroupMembers,
+      activeTypingNames,
+      activeSessionDisplayAvatar,
+      activeSessionDisplayName,
+      isActiveSessionOnline,
+      typingHint,
       currentUserAvatar,
       currentUserId,
       currentUserName,
@@ -541,6 +742,7 @@ export const useImConversationStore = defineStore(
       selectSession,
       sendAttachment,
       sendMessage,
+      notifyTyping,
       sessionMessages,
       sessions,
       setupWs,
