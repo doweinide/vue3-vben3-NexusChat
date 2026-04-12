@@ -14,10 +14,15 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
+/**
+ * 好友服务层：
+ * 负责好友申请流转、好友关系维护、黑名单管理、备注更新等社交域逻辑。
+ */
 @Injectable()
 export class FriendService {
   constructor(private readonly prisma: PrismaService) {}
 
+  // 同意申请：更新申请状态并建立双向好友关系
   async approveRequest(currentUserId: string, requestId: string) {
     const request = await this.ensureRequestOwner(currentUserId, requestId);
     if (request.status !== 0) {
@@ -92,6 +97,7 @@ export class FriendService {
     }
   }
 
+  // 拉黑用户：写入黑名单，并同步处理好友关系与未处理申请
   async blockUser(currentUserId: string, targetUserId: string) {
     if (currentUserId === targetUserId) {
       throw new BadRequestException('不能拉黑自己');
@@ -146,6 +152,7 @@ export class FriendService {
     );
   }
 
+  // 分页查询黑名单
   async listBlocklist(
     currentUserId: string,
     query: typeof BlocklistQuerySchema.Type,
@@ -192,6 +199,7 @@ export class FriendService {
     return ResponseBuilder.paginated(items, total, page, limit, '查询成功');
   }
 
+  // 分页查询好友列表
   async listFriends(
     currentUserId: string,
     query: typeof FriendListQuerySchema.Type,
@@ -243,6 +251,7 @@ export class FriendService {
     return ResponseBuilder.paginated(items, total, page, limit, '查询成功');
   }
 
+  // 查询好友申请（收到 / 发出）
   async listRequests(
     currentUserId: string,
     query: typeof FriendRequestListQuerySchema.Type,
@@ -289,6 +298,7 @@ export class FriendService {
     return ResponseBuilder.paginated(items, total, page, limit, '查询成功');
   }
 
+  // 拒绝好友申请
   async rejectRequest(currentUserId: string, requestId: string) {
     const request = await this.ensureRequestOwner(currentUserId, requestId);
     if (request.status !== 0) {
@@ -303,6 +313,7 @@ export class FriendService {
     return ResponseBuilder.success(updated, '已拒绝好友申请');
   }
 
+  // 删除好友：双向关系同时删除
   async removeFriend(currentUserId: string, friendId: string) {
     const [a, b] = await this.prisma.$transaction([
       this.prisma.friendship.deleteMany({
@@ -328,6 +339,7 @@ export class FriendService {
     );
   }
 
+  // 发送好友申请：若存在待处理申请则仅更新留言实现幂等
   async sendRequest(
     currentUserId: string,
     body: typeof SendFriendRequestSchema.Type,
@@ -376,6 +388,7 @@ export class FriendService {
     return ResponseBuilder.success(request, '好友申请已发送');
   }
 
+  // 取消拉黑
   async unblockUser(currentUserId: string, targetUserId: string) {
     const deleted = await this.prisma.blocklist.deleteMany({
       where: {
@@ -393,6 +406,7 @@ export class FriendService {
     );
   }
 
+  // 更新好友备注（仅允许已建立好友关系）
   async updateRemark(
     currentUserId: string,
     friendId: string,
@@ -417,6 +431,7 @@ export class FriendService {
     return ResponseBuilder.success(updated, '备注更新成功');
   }
 
+  // 校验双方是否存在拉黑关系
   private async ensureNotBlocked(currentUserId: string, targetUserId: string) {
     const record = await this.prisma.blocklist.findFirst({
       where: {
@@ -431,6 +446,7 @@ export class FriendService {
     }
   }
 
+  // 校验申请存在且归属当前处理人
   private async ensureRequestOwner(currentUserId: string, requestId: string) {
     const request = await this.prisma.friendRequest.findUnique({
       where: { id: requestId },
@@ -444,6 +460,7 @@ export class FriendService {
     return request;
   }
 
+  // 校验用户存在
   private async ensureUserExists(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },

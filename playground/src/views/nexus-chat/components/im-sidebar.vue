@@ -14,6 +14,10 @@ import { useImUiStore } from '#/store/im-ui';
 
 import ImSessionItem from './im-session-item.vue';
 
+/**
+ * 左侧边栏组件：
+ * 承载会话、好友、申请、黑名单四种视图及创建群聊入口。
+ */
 const conversationStore = useImConversationStore();
 const socialStore = useImSocialStore();
 const uiStore = useImUiStore();
@@ -23,6 +27,7 @@ const uiRefs = storeToRefs(uiStore);
 const newGroupName = ref('');
 const selectedGroupFriendIds = ref<string[]>([]);
 
+// 四类面板的过滤结果
 const filteredSessions = computed(() => {
   if (uiRefs.panelMode.value !== 'chats') {
     return [];
@@ -77,6 +82,7 @@ const filteredBlocks = computed(() => {
   });
 });
 
+// 统一侧栏加载态：会话加载 or 社交数据加载
 const loadingSidebar = computed(() => {
   return (
     conversationRefs.loadingSessions.value || socialRefs.loadingSocial.value
@@ -87,6 +93,21 @@ const availableFriends = computed(() => {
   return socialRefs.friends.value;
 });
 
+// 用于标签滑块动画定位
+const panelModeIndex = computed(() => {
+  if (uiRefs.panelMode.value === 'friends') {
+    return 1;
+  }
+  if (uiRefs.panelMode.value === 'requests') {
+    return 2;
+  }
+  if (uiRefs.panelMode.value === 'blocks') {
+    return 3;
+  }
+  return 0;
+});
+
+// 切换标签并触发对应域数据加载
 async function switchMode(mode: SidebarMode) {
   uiStore.setPanelMode(mode);
   uiStore.clearSearchKeyword();
@@ -105,6 +126,7 @@ async function switchMode(mode: SidebarMode) {
   await conversationStore.fetchSessions();
 }
 
+// 按当前标签重新加载数据（用于搜索/手动刷新）
 async function reloadByMode() {
   if (uiRefs.panelMode.value === 'chats') {
     await conversationStore.fetchSessions(uiRefs.searchKeyword.value);
@@ -123,6 +145,7 @@ async function reloadByMode() {
   }
 }
 
+// 选中会话后收拢移动端与浮层状态
 async function selectSession(sessionId: string) {
   uiStore.setPanelMode('chats');
   uiStore.hideMobileSidebar();
@@ -131,6 +154,7 @@ async function selectSession(sessionId: string) {
   await conversationStore.selectSession(sessionId);
 }
 
+// 从好友直接发起单聊
 async function startChatWithFriend(friend: { friendId: string; name: string }) {
   const chatId = await conversationStore.createDirectChat(
     friend.friendId,
@@ -145,6 +169,7 @@ async function startChatWithFriend(friend: { friendId: string; name: string }) {
   await selectSession(chatId);
 }
 
+// 发送好友申请
 async function submitFriendRequest() {
   const toUserId = uiRefs.requestTargetUserId.value.trim();
   if (!toUserId) {
@@ -156,6 +181,7 @@ async function submitFriendRequest() {
   message.success('申请已发送');
 }
 
+// 打开创建群聊弹窗，并确保好友列表已加载
 async function createAction() {
   if (availableFriends.value.length === 0) {
     await socialStore.loadFriends();
@@ -169,6 +195,7 @@ function closeCreateGroupModal() {
   uiStore.closeCreateGroupModal();
 }
 
+// 创建群聊并自动跳转到新会话
 async function createGroupChat() {
   const groupName = newGroupName.value.trim();
   if (!groupName) {
@@ -189,6 +216,7 @@ async function createGroupChat() {
   await selectSession(chatId);
 }
 
+// 复制当前登录用户ID，便于演示环境互相加好友
 async function copyCurrentUserId() {
   const userId = conversationRefs.currentUserId.value;
   if (!userId) {
@@ -199,6 +227,7 @@ async function copyCurrentUserId() {
   message.success(`已复制用户ID：${userId}`);
 }
 
+// 好友申请状态枚举到文案
 function getRequestStatusText(status: number) {
   if (status === 1) {
     return '已同意';
@@ -209,6 +238,7 @@ function getRequestStatusText(status: number) {
   return '待处理';
 }
 
+// 组合模板所需状态与操作，简化模板表达式
 const imStore = proxyRefs({
   activeSessionId: conversationRefs.activeSessionId,
   approveRequest: socialStore.approveRequest,
@@ -254,6 +284,7 @@ const imStore = proxyRefs({
   unblockUser: socialStore.unblockUser,
 });
 
+// 搜索输入防抖，减少接口抖动
 let searchTimer: null | ReturnType<typeof setTimeout> = null;
 const searching = ref(false);
 
@@ -305,12 +336,18 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div class="grid grid-cols-4 gap-1 p-2">
+    <div class="relative grid grid-cols-4 gap-1 p-2">
+      <div
+        class="pointer-events-none absolute inset-y-2 left-2 z-0 w-[calc(25%-0.375rem)] rounded-xl bg-white/10 shadow-[0_0_16px_rgba(255,255,255,0.08)] transition-transform duration-300 ease-out"
+        :style="{
+          transform: `translateX(calc(${panelModeIndex} * (100% + 0.25rem)))`,
+        }"
+      ></div>
       <button
-        class="relative rounded-xl px-2 py-2 text-xs transition"
+        class="relative z-10 rounded-xl px-2 py-2 text-xs transition-all duration-300"
         :class="
           imStore.panelMode === 'chats'
-            ? 'bg-white/10 text-white'
+            ? 'text-white'
             : 'text-gray-400 hover:bg-white/5'
         "
         @click="imStore.switchMode('chats')"
@@ -322,10 +359,10 @@ onBeforeUnmount(() => {
         会话
       </button>
       <button
-        class="rounded-xl px-2 py-2 text-xs transition"
+        class="relative z-10 rounded-xl px-2 py-2 text-xs transition-all duration-300"
         :class="
           imStore.panelMode === 'friends'
-            ? 'bg-white/10 text-white'
+            ? 'text-white'
             : 'text-gray-400 hover:bg-white/5'
         "
         @click="imStore.switchMode('friends')"
@@ -333,10 +370,10 @@ onBeforeUnmount(() => {
         好友
       </button>
       <button
-        class="relative rounded-xl px-2 py-2 text-xs transition"
+        class="relative z-10 rounded-xl px-2 py-2 text-xs transition-all duration-300"
         :class="
           imStore.panelMode === 'requests'
-            ? 'bg-white/10 text-white'
+            ? 'text-white'
             : 'text-gray-400 hover:bg-white/5'
         "
         @click="imStore.switchMode('requests')"
@@ -348,10 +385,10 @@ onBeforeUnmount(() => {
         申请
       </button>
       <button
-        class="rounded-xl px-2 py-2 text-xs transition"
+        class="relative z-10 rounded-xl px-2 py-2 text-xs transition-all duration-300"
         :class="
           imStore.panelMode === 'blocks'
-            ? 'bg-white/10 text-white'
+            ? 'text-white'
             : 'text-gray-400 hover:bg-white/5'
         "
         @click="imStore.switchMode('blocks')"
@@ -375,196 +412,214 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="flex-1 space-y-1 overflow-y-auto p-2">
+    <div class="flex-1 overflow-y-auto p-2">
       <div
         v-if="imStore.loadingSidebar || searching"
         class="flex items-center justify-center py-8 text-xs text-gray-400"
       >
         加载中...
       </div>
-      <ImSessionItem
-        v-for="(item, index) in imStore.filteredSessions"
-        :key="item.id"
-        :item="item"
-        :active="item.id === imStore.activeSessionId"
-        :delay-class="
-          index === 1 ? 'delay-100' : index === 2 ? 'delay-200' : ''
-        "
-        @select="imStore.selectSession"
-      />
+      <Transition name="sidebar-panel" mode="out-in">
+        <div :key="imStore.panelMode" class="space-y-1">
+          <template v-if="imStore.panelMode === 'chats'">
+            <ImSessionItem
+              v-for="(item, index) in imStore.filteredSessions"
+              :key="item.id"
+              :item="item"
+              :active="item.id === imStore.activeSessionId"
+              :delay-class="
+                index === 1 ? 'delay-100' : index === 2 ? 'delay-200' : ''
+              "
+              @select="imStore.selectSession"
+            />
+          </template>
 
-      <div
-        v-for="friend in imStore.filteredFriends"
-        v-show="imStore.panelMode === 'friends'"
-        :key="friend.id"
-        class="flex items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-3"
-      >
-        <img
-          :src="friend.avatar || 'https://i.pravatar.cc/150?img=1'"
-          class="size-10 rounded-full object-cover"
-        />
-        <div class="min-w-0 flex-1">
-          <div class="truncate text-sm font-semibold text-white">
-            {{ friend.remark || friend.name }}
-          </div>
-          <div class="truncate text-xs text-gray-400">
-            @{{ friend.username }}
-          </div>
-        </div>
-        <button
-          class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
-          @click="imStore.startChatWithFriend(friend)"
-        >
-          聊天
-        </button>
-        <button
-          class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
-          @click="imStore.blockFriend(friend.friendId)"
-        >
-          拉黑
-        </button>
-        <button
-          class="rounded-lg bg-gray-500/20 px-2 py-1 text-[11px] text-gray-300"
-          @click="imStore.removeFriend(friend.friendId)"
-        >
-          删除
-        </button>
-      </div>
-
-      <div v-show="imStore.panelMode === 'requests'" class="space-y-3">
-        <div>
-          <div class="mb-2 px-1 text-[11px] font-semibold text-amber-300">
-            待处理申请（{{ imStore.pendingRequests.length }}）
-          </div>
-          <div
-            v-if="imStore.pendingRequests.length === 0"
-            class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
-          >
-            暂无待处理申请
-          </div>
-          <div
-            v-for="request in imStore.pendingRequests"
-            :key="request.id"
-            class="rounded-2xl border border-white/5 bg-white/5 p-3"
-          >
-            <div class="flex items-center gap-3">
+          <template v-else-if="imStore.panelMode === 'friends'">
+            <div
+              v-for="friend in imStore.filteredFriends"
+              :key="friend.id"
+              class="animate-fade-in flex items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-3"
+            >
               <img
-                :src="
-                  request.fromUserAvatar || 'https://i.pravatar.cc/150?img=1'
-                "
-                class="size-9 rounded-full object-cover"
+                :src="friend.avatar || 'https://i.pravatar.cc/150?img=1'"
+                class="size-10 rounded-full object-cover"
               />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-semibold text-white">
-                  {{ request.fromUserName }}
+                  {{ friend.remark || friend.name }}
                 </div>
-                <div class="text-xs text-gray-300">
-                  {{ request.message ? `${request.message}` : '无附加留言' }}
+                <div class="truncate text-xs text-gray-400">
+                  @{{ friend.username }}
                 </div>
               </div>
-            </div>
-            <div class="mt-2 flex gap-2">
               <button
                 class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
-                @click="imStore.approveRequest(request.id)"
+                @click="imStore.startChatWithFriend(friend)"
               >
-                同意
+                聊天
               </button>
               <button
                 class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
-                @click="imStore.rejectRequest(request.id)"
+                @click="imStore.blockFriend(friend.friendId)"
               >
-                拒绝
+                拉黑
+              </button>
+              <button
+                class="rounded-lg bg-gray-500/20 px-2 py-1 text-[11px] text-gray-300"
+                @click="imStore.removeFriend(friend.friendId)"
+              >
+                删除
               </button>
             </div>
-          </div>
-        </div>
-        <div>
-          <div class="mb-2 px-1 text-[11px] font-semibold text-gray-400">
-            已处理申请（{{ imStore.processedRequests.length }}）
-          </div>
-          <div
-            v-if="imStore.processedRequests.length === 0"
-            class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
-          >
-            暂无已处理申请
-          </div>
-          <div
-            v-for="request in imStore.processedRequests"
-            :key="request.id"
-            class="rounded-2xl border border-white/5 bg-white/5 p-3 opacity-85"
-          >
-            <div class="flex items-center gap-3">
-              <img
-                :src="
-                  request.fromUserAvatar || 'https://i.pravatar.cc/150?img=1'
-                "
-                class="size-9 rounded-full object-cover"
-              />
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-sm font-semibold text-white">
-                  {{ request.fromUserName }}
+          </template>
+
+          <template v-else-if="imStore.panelMode === 'requests'">
+            <div class="space-y-3">
+              <div>
+                <div class="mb-2 px-1 text-[11px] font-semibold text-amber-300">
+                  待处理申请（{{ imStore.pendingRequests.length }}）
                 </div>
-                <div class="text-xs text-gray-300">
-                  {{ request.message ? `${request.message}` : '无附加留言' }}
+                <div
+                  v-if="imStore.pendingRequests.length === 0"
+                  class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
+                >
+                  暂无待处理申请
+                </div>
+                <div
+                  v-for="request in imStore.pendingRequests"
+                  :key="request.id"
+                  class="animate-fade-in rounded-2xl border border-white/5 bg-white/5 p-3"
+                >
+                  <div class="flex items-center gap-3">
+                    <img
+                      :src="
+                        request.fromUserAvatar ||
+                        'https://i.pravatar.cc/150?img=1'
+                      "
+                      class="size-9 rounded-full object-cover"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-semibold text-white">
+                        {{ request.fromUserName }}
+                      </div>
+                      <div class="text-xs text-gray-300">
+                        {{
+                          request.message ? `${request.message}` : '无附加留言'
+                        }}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mt-2 flex gap-2">
+                    <button
+                      class="rounded-lg bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300"
+                      @click="imStore.approveRequest(request.id)"
+                    >
+                      同意
+                    </button>
+                    <button
+                      class="rounded-lg bg-rose-500/20 px-2 py-1 text-[11px] text-rose-300"
+                      @click="imStore.rejectRequest(request.id)"
+                    >
+                      拒绝
+                    </button>
+                  </div>
                 </div>
               </div>
-              <span
-                class="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-gray-300"
-              >
-                {{ imStore.getRequestStatusText(request.status) }}
-              </span>
+              <div>
+                <div class="mb-2 px-1 text-[11px] font-semibold text-gray-400">
+                  已处理申请（{{ imStore.processedRequests.length }}）
+                </div>
+                <div
+                  v-if="imStore.processedRequests.length === 0"
+                  class="rounded-2xl border border-white/5 bg-white/5 p-3 text-xs text-gray-500"
+                >
+                  暂无已处理申请
+                </div>
+                <div
+                  v-for="request in imStore.processedRequests"
+                  :key="request.id"
+                  class="animate-fade-in rounded-2xl border border-white/5 bg-white/5 p-3 opacity-85"
+                >
+                  <div class="flex items-center gap-3">
+                    <img
+                      :src="
+                        request.fromUserAvatar ||
+                        'https://i.pravatar.cc/150?img=1'
+                      "
+                      class="size-9 rounded-full object-cover"
+                    />
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-semibold text-white">
+                        {{ request.fromUserName }}
+                      </div>
+                      <div class="text-xs text-gray-300">
+                        {{
+                          request.message ? `${request.message}` : '无附加留言'
+                        }}
+                      </div>
+                    </div>
+                    <span
+                      class="rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-gray-300"
+                    >
+                      {{ imStore.getRequestStatusText(request.status) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+          </template>
 
-      <div
-        v-for="blocked in imStore.filteredBlocks"
-        v-show="imStore.panelMode === 'blocks'"
-        :key="blocked.id"
-        class="flex items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-3"
-      >
-        <div class="min-w-0 flex-1">
-          <div class="truncate text-sm font-semibold text-white">
-            {{ blocked.name }}
-          </div>
-          <div class="truncate text-xs text-gray-400">
-            @{{ blocked.username }}
-          </div>
+          <template v-else>
+            <div
+              v-for="blocked in imStore.filteredBlocks"
+              :key="blocked.id"
+              class="animate-fade-in flex items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-3"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="truncate text-sm font-semibold text-white">
+                  {{ blocked.name }}
+                </div>
+                <div class="truncate text-xs text-gray-400">
+                  @{{ blocked.username }}
+                </div>
+              </div>
+              <button
+                class="rounded-lg bg-amber-500/20 px-2 py-1 text-[11px] text-amber-300"
+                @click="imStore.unblockUser(blocked.blockedUserId)"
+              >
+                取消拉黑
+              </button>
+            </div>
+          </template>
         </div>
+      </Transition>
+    </div>
+
+    <Transition name="sidebar-panel">
+      <div
+        v-if="imStore.panelMode === 'requests'"
+        class="border-t border-white/5 px-3 py-3"
+      >
+        <input
+          v-model="imStore.requestTargetUserId"
+          type="text"
+          placeholder="目标用户ID"
+          class="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none"
+        />
+        <input
+          v-model="imStore.requestMessage"
+          type="text"
+          placeholder="申请留言（可选）"
+          class="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none"
+        />
         <button
-          class="rounded-lg bg-amber-500/20 px-2 py-1 text-[11px] text-amber-300"
-          @click="imStore.unblockUser(blocked.blockedUserId)"
+          class="w-full rounded-xl bg-rose-500/20 px-3 py-2 text-xs text-rose-300 transition hover:bg-rose-500/30"
+          @click="imStore.submitFriendRequest()"
         >
-          取消拉黑
+          发送申请
         </button>
       </div>
-    </div>
-
-    <div
-      v-if="imStore.panelMode === 'requests'"
-      class="border-t border-white/5 px-3 py-3"
-    >
-      <input
-        v-model="imStore.requestTargetUserId"
-        type="text"
-        placeholder="目标用户ID"
-        class="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none"
-      />
-      <input
-        v-model="imStore.requestMessage"
-        type="text"
-        placeholder="申请留言（可选）"
-        class="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-200 placeholder-gray-500 outline-none"
-      />
-      <button
-        class="w-full rounded-xl bg-rose-500/20 px-3 py-2 text-xs text-rose-300 transition hover:bg-rose-500/30"
-        @click="imStore.submitFriendRequest()"
-      >
-        发送申请
-      </button>
-    </div>
+    </Transition>
 
     <div
       class="mt-auto flex items-center gap-3 border-t border-white/5 bg-black/20 p-4"
@@ -697,3 +752,18 @@ onBeforeUnmount(() => {
     </div>
   </aside>
 </template>
+
+<style scoped>
+.sidebar-panel-enter-active,
+.sidebar-panel-leave-active {
+  transition:
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.sidebar-panel-enter-from,
+.sidebar-panel-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+</style>

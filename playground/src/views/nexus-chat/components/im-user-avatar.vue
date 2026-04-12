@@ -1,6 +1,11 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 
+/**
+ * 通用头像组件：
+ * - 有头像 URL 时渲染图片
+ * - 无头像时回退到昵称首字母
+ */
 const props = withDefaults(
   defineProps<{
     alt?: string;
@@ -19,6 +24,7 @@ const props = withDefaults(
   },
 );
 
+// 回退文案：取昵称首字母，保证列表中始终有可识别头像标识
 const avatarText = computed(() => {
   const source = (props.name || '').trim();
   return source.slice(0, 1).toUpperCase() || '?';

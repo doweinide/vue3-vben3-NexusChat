@@ -32,6 +32,10 @@ import {
   post_users,
 } from '#/api/auto-api';
 
+/**
+ * 系统管理域 Store
+ * 聚合部门、角色、用户三类后台管理状态，统一提供 CRUD 方法。
+ */
 export const useSystemStore = defineStore('system', () => {
   // 部门管理状态
   const departments = ref<get_system_dept_list_response['data'][]>([]);
@@ -54,7 +58,7 @@ export const useSystemStore = defineStore('system', () => {
   const currentUser = ref<get_users_id_response['data'] | null>(null);
   const userLoading = ref(false);
 
-  // 部门管理方法
+  // 部门管理方法：每次写操作后主动刷新列表，保持页面数据一致
   async function fetchDepartments(params?: { name?: string; status?: number }) {
     departmentLoading.value = true;
     try {
@@ -125,7 +129,7 @@ export const useSystemStore = defineStore('system', () => {
     }
   }
 
-  // 角色管理方法
+  // 角色管理方法：角色详情与权限列表分离，便于按需加载
   async function fetchRoles(params?: {
     limit?: number;
     name?: string;
@@ -223,13 +227,14 @@ export const useSystemStore = defineStore('system', () => {
     }
   }
 
+  // 角色名存在性校验，用于新增/编辑时前置检查
   async function checkRoleNameExists(name: string) {
     const response = await post_roles_check_name({ body: { name } });
     type CheckNameResp = { exists?: boolean };
     return Boolean((response as unknown as CheckNameResp)?.exists);
   }
 
-  // 用户管理方法
+  // 用户管理方法：统一查询与增删改流程
   async function fetchUsers(params?: {
     deptId?: string;
     email?: string;
@@ -313,6 +318,7 @@ export const useSystemStore = defineStore('system', () => {
     }
   }
 
+  // 全量重置，常用于退出登录或模块卸载后的状态归零
   function $reset() {
     departments.value = [];
     currentDepartment.value = null;

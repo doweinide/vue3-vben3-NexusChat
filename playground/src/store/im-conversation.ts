@@ -67,6 +67,10 @@ const attachmentImages = [
   'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?q=80&w=2000&auto=format&fit=crop',
 ];
 
+/**
+ * IM 会话域 Store
+ * 负责会话列表、消息列表、群成员、输入状态、在线状态以及 WS 事件协同。
+ */
 export const useImConversationStore = defineStore(
   'im-conversation-store',
   () => {
@@ -74,6 +78,7 @@ export const useImConversationStore = defineStore(
     const authStore = useAuthStore();
     const userStore = useUserStore();
 
+    // 核心业务状态：会话、消息、成员与实时状态
     const sessions = ref<ChatSession[]>([]);
     const sessionMessages = ref<Record<string, ChatMessage[]>>({});
     const groupMembersMap = ref<Record<string, GroupMember[]>>({});
@@ -85,6 +90,7 @@ export const useImConversationStore = defineStore(
     const loadingMessages = ref(false);
     const wsListenersBound = ref(false);
 
+    // 当前用户派生状态
     const currentUserId = computed(() => userStore.userInfo?.userId || '');
     const currentUserName = computed(
       () =>
@@ -95,6 +101,7 @@ export const useImConversationStore = defineStore(
     const currentUserAvatar = computed(
       () => userStore.userInfo?.avatar || 'https://i.pravatar.cc/150?img=68',
     );
+    // 当前激活会话与其上下文派生数据
     const activeSession = computed(() =>
       sessions.value.find((item) => item.id === activeSessionId.value),
     );
@@ -174,6 +181,7 @@ export const useImConversationStore = defineStore(
       return !!userPresenceMap.value[activePeerUserId.value];
     });
 
+    // 工具函数：名称转首字母
     function getInitial(name?: string) {
       if (!name) {
         return 'U';
@@ -188,6 +196,7 @@ export const useImConversationStore = defineStore(
       });
     }
 
+    // 统一解析消息发送者展示信息（头像/昵称/角色）
     function resolveSenderMeta(conversationId: string, senderId: string) {
       const members = groupMembersMap.value[conversationId] || [];
       const member = members.find((item) => item.userId === senderId);
@@ -214,6 +223,7 @@ export const useImConversationStore = defineStore(
       };
     }
 
+    // 后端消息结构 -> 前端气泡渲染结构
     function mapMessage(messageRow: any, conversationId: string): ChatMessage {
       const isMe = messageRow.senderId === currentUserId.value;
       const senderMeta = resolveSenderMeta(conversationId, messageRow.senderId);
@@ -248,6 +258,7 @@ export const useImConversationStore = defineStore(
       };
     }
 
+    // 后端会话结构 -> 前端侧栏会话结构
     function mapSession(item: any): ChatSession {
       return {
         avatar: item.avatar || undefined,
@@ -276,8 +287,13 @@ export const useImConversationStore = defineStore(
       };
     }
 
+    // 输入状态超时控制，防止“正在输入”长期残留
     const typingExpireTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
+    /**
+     * 更新某会话中某用户的输入状态。
+     * isTyping=true 时自动开启 4 秒过期清理；false 时立即移除。
+     */
     function setTypingState(
       conversationId: string,
       userId: string,
@@ -324,6 +340,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 清理指定会话全部输入状态及定时器
     function clearTypingState(conversationId: string) {
       const { [conversationId]: _removedConversation, ...restMap } =
         typingUsersMap.value;
@@ -336,6 +353,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 单聊在线状态由“对端用户在线状态”映射而来
     function updateSessionOnlineByPeer(conversationId: string) {
       const target = sessions.value.find((item) => item.id === conversationId);
       if (!target || target.type !== 1) {
@@ -358,6 +376,7 @@ export const useImConversationStore = defineStore(
       return `${currentUserId.value}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     }
 
+    // 兜底保证当前用户 ID 可用（刷新页面后首屏常见）
     async function ensureCurrentUserId() {
       let selfUserId = currentUserId.value;
       if (!selfUserId) {
@@ -367,6 +386,7 @@ export const useImConversationStore = defineStore(
       return selfUserId;
     }
 
+    // 合并新消息到本地状态，并同步更新会话摘要和未读数
     function appendIncomingMessage(conversationId: string, messageRow: any) {
       const mapped = mapMessage(messageRow, conversationId);
       const existed = (sessionMessages.value[conversationId] || []).some(
@@ -392,6 +412,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 绑定 WS 事件，只绑定一次，避免重复监听导致消息重复
     function bindWsListeners() {
       if (wsListenersBound.value) {
         return;
@@ -454,6 +475,7 @@ export const useImConversationStore = defineStore(
       wsListenersBound.value = true;
     }
 
+    // 建立 WS 连接并尝试加入当前会话房间
     function setupWs() {
       const token = accessStore.accessToken;
       const socket = chatWsClient.connect(token);
@@ -466,6 +488,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 拉取会话列表
     async function fetchSessions(keyword = '') {
       loadingSessions.value = true;
       try {
@@ -482,6 +505,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 拉取会话详情（成员 + 全量消息）
     async function fetchConversationDetail(conversationId: string) {
       await ensureCurrentUserId();
       loadingMessages.value = true;
@@ -513,6 +537,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 标记会话已读并清空本地未读计数
     async function markSessionRead(sessionId: string) {
       const messages = sessionMessages.value[sessionId] || [];
       const latest = messages.at(-1);
@@ -529,6 +554,7 @@ export const useImConversationStore = defineStore(
       }
     }
 
+    // 切换会话：离开旧房间 -> 加入新房间 -> 拉详情 -> 标已读
     async function selectSession(sessionId: string) {
       const previousId = activeSessionId.value;
       if (previousId && previousId !== sessionId) {
@@ -541,6 +567,7 @@ export const useImConversationStore = defineStore(
       await markSessionRead(sessionId);
     }
 
+    // 发送文本消息
     async function sendMessage(content: string) {
       const textContent = content.trim();
       if (!textContent || !activeSessionId.value) {
@@ -560,6 +587,7 @@ export const useImConversationStore = defineStore(
       return true;
     }
 
+    // 发送图片附件（当前为示例图 URL）
     async function sendAttachment() {
       if (!activeSessionId.value) {
         return false;
@@ -580,6 +608,7 @@ export const useImConversationStore = defineStore(
       return true;
     }
 
+    // 清空指定会话消息
     async function clearSessionMessages(sessionId: string) {
       await delete_chats_id_messages({ id: sessionId });
       sessionMessages.value[sessionId] = [];
@@ -596,6 +625,7 @@ export const useImConversationStore = defineStore(
       await clearSessionMessages(activeSessionId.value);
     }
 
+    // 删除会话并清理本地相关缓存
     async function removeSession(sessionId: string) {
       chatWsClient.leaveConversation(sessionId);
       await delete_chats_id({ id: sessionId });
@@ -622,6 +652,7 @@ export const useImConversationStore = defineStore(
       await removeSession(removedId);
     }
 
+    // 创建单聊，会基于双方用户 ID 构建 uniqueKey 防止重复会话
     async function createDirectChat(friendId: string, friendName: string) {
       const selfUserId = await ensureCurrentUserId();
       if (!selfUserId) {
@@ -641,6 +672,7 @@ export const useImConversationStore = defineStore(
       return data.id;
     }
 
+    // 创建群聊，允许先建空群再逐步拉人
     async function createGroupChat(
       groupName: string,
       participantUserIds: string[],
@@ -662,6 +694,7 @@ export const useImConversationStore = defineStore(
       return data.id;
     }
 
+    // 群聊拉人后重新拉取详情，确保成员列表即时更新
     async function addGroupMembers(
       conversationId: string,
       participantUserIds: string[],
@@ -679,6 +712,7 @@ export const useImConversationStore = defineStore(
       await fetchConversationDetail(conversationId);
     }
 
+    // 上报“正在输入”状态，失败时静默处理避免影响发送体验
     async function notifyTyping(isTyping: boolean) {
       if (!activeSessionId.value) {
         return;
@@ -693,6 +727,7 @@ export const useImConversationStore = defineStore(
       } catch {}
     }
 
+    // 更新群名称并同步本地会话列表展示名
     async function updateGroupName(conversationId: string, name: string) {
       const nextName = name.trim();
       if (!nextName) {

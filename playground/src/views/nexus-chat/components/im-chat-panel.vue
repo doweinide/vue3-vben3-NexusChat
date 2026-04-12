@@ -20,6 +20,10 @@ import { useImUiStore } from '#/store/im-ui';
 import ImMessageBubble from './im-message-bubble.vue';
 import ImUserAvatar from './im-user-avatar.vue';
 
+/**
+ * 聊天主面板组件：
+ * 负责消息展示、消息发送、输入状态上报、群成员管理与头部操作菜单。
+ */
 const conversationStore = useImConversationStore();
 const socialStore = useImSocialStore();
 const uiStore = useImUiStore();
@@ -27,6 +31,7 @@ const conversationRefs = storeToRefs(conversationStore);
 const socialRefs = storeToRefs(socialStore);
 const uiRefs = storeToRefs(uiStore);
 
+// 头部状态优先展示“正在输入”，否则展示在线状态
 const headerStatusText = computed(() => {
   if (conversationRefs.typingHint.value) {
     return conversationRefs.typingHint.value;
@@ -40,6 +45,7 @@ const groupNameDraft = ref('');
 const selectedInviteFriendIds = ref<string[]>([]);
 const addMembersSubmitting = ref(false);
 
+// 会话切换时重置群管理草稿态，避免跨会话串数据
 watch(
   () => conversationRefs.activeSession.value?.id,
   () => {
@@ -49,6 +55,7 @@ watch(
   { immediate: true },
 );
 
+// 过滤可邀请好友：排除已在群内成员与自己
 const addableFriends = computed(() => {
   const currentMemberIds = new Set(
     conversationRefs.currentGroupMembers.value.map((item) => item.userId),
@@ -59,6 +66,7 @@ const addableFriends = computed(() => {
   );
 });
 
+// 发送文本消息并清空输入框
 async function sendMessage() {
   const sent = await conversationStore.sendMessage(uiRefs.inputValue.value);
   if (sent) {
@@ -66,6 +74,7 @@ async function sendMessage() {
   }
 }
 
+// 发送附件并关闭菜单
 async function sendAttachment() {
   const sent = await conversationStore.sendAttachment();
   if (sent) {
@@ -94,6 +103,7 @@ async function removeCurrentChat() {
   uiStore.closeGroupMembersPanel();
 }
 
+// 群成员角色文案映射
 function getRoleLabel(role?: number) {
   if (role === 1) {
     return '群主';
@@ -104,6 +114,7 @@ function getRoleLabel(role?: number) {
   return '成员';
 }
 
+// 群聊场景打开成员面板，单聊场景打开头部菜单
 async function onMemberButtonClick() {
   if (conversationRefs.isActiveGroup.value) {
     if (socialRefs.friends.value.length === 0) {
@@ -115,6 +126,7 @@ async function onMemberButtonClick() {
   uiStore.toggleHeaderMenu();
 }
 
+// 保存群名称
 async function saveGroupName() {
   const sessionId = conversationRefs.activeSessionId.value;
   if (!sessionId) {
@@ -129,6 +141,7 @@ async function saveGroupName() {
   message.success('群名称已更新');
 }
 
+// 邀请新成员入群
 async function addGroupMembers() {
   const sessionId = conversationRefs.activeSessionId.value;
   if (!sessionId) {
@@ -151,6 +164,7 @@ async function addGroupMembers() {
   }
 }
 
+// 聚合模板所需状态，减少模板内多源 store 访问
 const imStore = proxyRefs({
   activeSession: conversationRefs.activeSession,
   activeSessionDisplayAvatar: conversationRefs.activeSessionDisplayAvatar,
@@ -184,6 +198,7 @@ const imStore = proxyRefs({
   toggleSidebar: uiStore.toggleSidebar,
 });
 
+// 输入状态上报节流 + 停止输入延迟上报控制
 const textareaRef = ref<HTMLTextAreaElement>();
 const messageContainerRef = ref<HTMLDivElement>();
 const autoScrollThreshold = 48;
@@ -191,6 +206,7 @@ const isPinnedToBottom = ref(true);
 let stopTypingTimer: null | ReturnType<typeof setTimeout> = null;
 let lastTypingNotifyTs = 0;
 
+// 2.5 秒未继续输入则自动上报“停止输入”
 function scheduleStopTyping() {
   if (stopTypingTimer) {
     clearTimeout(stopTypingTimer);
@@ -200,6 +216,7 @@ function scheduleStopTyping() {
   }, 2500);
 }
 
+// 根据输入内容与节流窗口决定是否上报 typing
 function reportTypingIfNeeded() {
   if (!conversationRefs.activeSessionId.value) {
     return;
@@ -221,6 +238,7 @@ function reportTypingIfNeeded() {
   scheduleStopTyping();
 }
 
+// 文本域自适应高度
 function resizeInput() {
   const textarea = textareaRef.value;
   if (!textarea) {
@@ -233,6 +251,7 @@ function resizeInput() {
   }
 }
 
+// 判断用户是否仍停留在消息底部附近，用于自动滚动决策
 function updatePinnedState() {
   const container = messageContainerRef.value;
   if (!container) {
@@ -243,6 +262,7 @@ function updatePinnedState() {
   isPinnedToBottom.value = distanceToBottom <= autoScrollThreshold;
 }
 
+// 滚动到底部并更新“贴底”标记
 async function scrollToBottom(behavior: ScrollBehavior = 'auto') {
   await nextTick();
   const container = messageContainerRef.value;
@@ -256,6 +276,7 @@ async function scrollToBottom(behavior: ScrollBehavior = 'auto') {
   isPinnedToBottom.value = true;
 }
 
+// 发送时确保停止输入状态已上报，并重置输入框尺寸
 async function onSendMessage() {
   if (stopTypingTimer) {
     clearTimeout(stopTypingTimer);
@@ -284,6 +305,7 @@ function onInputKeydown(event: KeyboardEvent) {
   }
 }
 
+// 会话切换时重置输入态并回到底部
 watch(
   () => imStore.activeSession?.id,
   async () => {
@@ -297,6 +319,7 @@ watch(
   { immediate: true },
 );
 
+// 新消息到达时仅在“当前贴底”场景执行自动滚动
 watch(
   () => imStore.currentMessages.length,
   async () => {

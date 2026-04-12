@@ -27,6 +27,10 @@ import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
 
 import { FriendService } from './friend.service';
 
+/**
+ * 好友控制器：
+ * 提供好友关系、好友申请、黑名单相关 REST 接口。
+ */
 @Controller('im/friends')
 export class FriendController {
   constructor(private readonly friendService: FriendService) {}

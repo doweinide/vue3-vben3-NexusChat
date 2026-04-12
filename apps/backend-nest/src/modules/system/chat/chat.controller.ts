@@ -28,6 +28,10 @@ import { AuthGuard as PassportAuthGuard } from '@nestjs/passport';
 import { ChatGateway } from './chat.gateway';
 import { ChatService } from './chat.service';
 
+/**
+ * 聊天控制器：
+ * 提供会话与消息相关 REST API，并在关键写操作后触发 WS 广播。
+ */
 @Controller('chats')
 export class ChatController {
   constructor(
@@ -46,6 +50,7 @@ export class ChatController {
   })
   @UseGuards(PassportAuthGuard('jwt'))
   async clearMessages(@Request() req, @ZodParam('id') id: string) {
+    // 清空后通过系统消息事件通知会话成员刷新消息区
     const result = await this.chatService.clearMessages(req.user.id, id);
     const participantUserIds =
       await this.chatService.getConversationParticipantUserIds(id);
@@ -89,6 +94,7 @@ export class ChatController {
     @ZodParam('id') id: string,
     @ZodBody() body: typeof CreateMessageRequestSchema.Type,
   ) {
+    // 写库成功后广播新消息，保证在线用户实时可见
     const result = await this.chatService.createMessage(req.user.id, id, body);
     const participantUserIds =
       await this.chatService.getConversationParticipantUserIds(id);
@@ -143,6 +149,7 @@ export class ChatController {
     @ZodParam('id') id: string,
     @ZodBody() body: typeof MarkConversationReadRequestSchema.Type,
   ) {
+    // 标记已读后推送 read 事件，驱动对端同步已读状态
     const result = await this.chatService.markRead(req.user.id, id, body);
     const participantUserIds =
       await this.chatService.getConversationParticipantUserIds(id);
@@ -185,6 +192,7 @@ export class ChatController {
     @ZodParam('id') id: string,
     @ZodBody() body: typeof ConversationTypingRequestSchema.Type,
   ) {
+    // 输入状态走 HTTP 上报，实际实时同步仍通过 WS 事件分发
     const result = await this.chatService.reportTyping(req.user.id, id, body);
     const participantUserIds =
       await this.chatService.getConversationParticipantUserIds(id);

@@ -14,8 +14,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+/**
+ * 聊天服务层：
+ * 负责会话、消息、已读、输入状态与成员管理等核心业务逻辑。
+ */
 @Injectable()
 export class ChatService {
+  // 会话参与者缓存，降低频繁广播场景下的数据库查询压力
   private readonly participantCache = new Map<
     string,
     {
@@ -28,10 +33,12 @@ export class ChatService {
 
   constructor(private readonly prisma: PrismaService) {}
 
+  // 公开参与者校验，供 Gateway 在入房前做权限控制
   async assertParticipant(userId: string, conversationId: string) {
     await this.ensureParticipant(conversationId, userId);
   }
 
+  // 清空会话消息并重置会话游标/未读数
   async clearMessages(userId: string, id: string) {
     await this.ensureParticipant(id, userId);
     const [deleted] = await this.prisma.$transaction([
@@ -62,6 +69,7 @@ export class ChatService {
     );
   }
 
+  // 创建会话：支持单聊与群聊，单聊场景做幂等复用
   async create(
     userId: string,
     body: typeof CreateConversationRequestSchema.Type,
@@ -127,6 +135,7 @@ export class ChatService {
     return ResponseBuilder.success(created, '创建会话成功');
   }
 
+  // 发送消息：幂等处理 clientMsgId，事务内维护会话与未读计数
   async createMessage(
     userId: string,
     id: string,
@@ -190,6 +199,7 @@ export class ChatService {
     return ResponseBuilder.success(message, '发送消息成功');
   }
 
+  // 分页查询当前用户可见会话，并生成预览字段
   async findAll(userId: string, query: typeof ConversationQuerySchema.Type) {
     const { page = 1, limit = 10, keyword, type } = query;
     const skip = (page - 1) * limit;
@@ -261,6 +271,7 @@ export class ChatService {
     return ResponseBuilder.paginated(items, total, page, limit, '查询成功');
   }
 
+  // 拉取会话详情（会话信息 + 成员 + 全量消息）
   async findOne(userId: string, id: string) {
     await this.ensureParticipant(id, userId);
     const conversation = await this.prisma.conversation.findUnique({
@@ -300,6 +311,7 @@ export class ChatService {
     );
   }
 
+  // 获取会话参与者列表，带短 TTL 缓存
   async getConversationParticipantUserIds(conversationId: string) {
     const cached = this.participantCache.get(conversationId);
     if (cached && cached.expiresAt > Date.now()) {
@@ -317,6 +329,7 @@ export class ChatService {
     return userIds;
   }
 
+  // 标记已读：未传 lastReadMessageId 时自动定位最后一条消息
   async markRead(
     userId: string,
     id: string,
@@ -359,6 +372,7 @@ export class ChatService {
     return ResponseBuilder.success(updated, '标记已读成功');
   }
 
+  // 当前用户退出会话，若无剩余成员则删除会话实体
   async remove(userId: string, id: string) {
     const participant = await this.ensureParticipant(id, userId);
 
@@ -386,6 +400,7 @@ export class ChatService {
     );
   }
 
+  // 输入状态上报，仅产出 payload，广播由 Controller/Gateway 负责
   async reportTyping(
     userId: string,
     id: string,
@@ -409,6 +424,7 @@ export class ChatService {
     return ResponseBuilder.success(payload, '输入状态上报成功');
   }
 
+  // 更新会话资料；群聊额外支持“拉人”
   async update(
     userId: string,
     id: string,
@@ -475,6 +491,7 @@ export class ChatService {
     return ResponseBuilder.success(updated, '更新会话成功');
   }
 
+  // 统一会话参与权限校验
   private async ensureParticipant(conversationId: string, userId: string) {
     const participant = await this.prisma.conversationParticipant.findFirst({
       where: { conversationId, userId },
@@ -486,6 +503,7 @@ export class ChatService {
     return participant;
   }
 
+  // 生成会话列表中的摘要文案
   private getMessagePreview(
     message?: null | {
       content: any;
@@ -518,6 +536,7 @@ export class ChatService {
     return 'New message';
   }
 
+  // 会话成员变更时主动失效缓存
   private invalidateParticipantCache(conversationId: string) {
     this.participantCache.delete(conversationId);
   }

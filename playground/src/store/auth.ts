@@ -18,6 +18,10 @@ import { $t } from '#/locales';
 import { generateAccess } from '#/router/access';
 import { accessRoutes } from '#/router/routes';
 
+/**
+ * 认证域 Store
+ * 负责登录、退出登录、拉取用户资料与动态权限路由初始化。
+ */
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
   const userStore = useUserStore();
@@ -25,6 +29,9 @@ export const useAuthStore = defineStore('auth', () => {
 
   const loginLoading = ref(false);
 
+  /**
+   * 将后端用户结构映射为前端基础用户结构，避免 UI 直接依赖后端字段细节。
+   */
   function toBasicUserInfo(authUser: get_auth_profile_response['data']): {
     avatar: string;
     realName: string;
@@ -44,16 +51,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 异步处理登录操作
-   * Asynchronously handle the login process
-   * @param params 登录表单数据
-   * @param onSuccess 成功之后的回调函数
+   * 登录主流程：
+   * 1) 请求登录获取 accessToken
+   * 2) 使用 token 拉取用户信息
+   * 3) 根据角色生成可访问菜单与路由
+   * 4) 执行登录成功跳转与提示
    */
   async function authLogin(
     params: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
   ) {
-    // 异步处理用户登录操作并获取 accessToken
     let userInfo;
     try {
       loginLoading.value = true;
@@ -64,16 +71,8 @@ export const useAuthStore = defineStore('auth', () => {
         },
       });
       const accessToken = loginResp?.access_token;
-      // 如果成功获取到 accessToken
       if (accessToken) {
         accessStore.setAccessToken(accessToken);
-        // 获取用户信息并存储到 accessStore 中
-        // const [fetchUserInfoResult,accessCodes ] = await Promise.all([
-        //   fetchUserInfo(),
-        //   getAccessCodesApi(),
-        // ]);
-        // accessStore.setAccessCodes(accessCodes);
-
         const fetchUserInfoResult = await fetchUserInfo();
         userInfo = fetchUserInfoResult;
 
@@ -123,7 +122,10 @@ export const useAuthStore = defineStore('auth', () => {
     resetAllStores();
     accessStore.setLoginExpired(false);
 
-    // 回登录页带上当前路由地址
+    /**
+     * 回登录页时带上当前地址，便于登录成功后回跳。
+     * 当 redirect = false 时不携带 redirect 参数。
+     */
     await router.replace({
       path: LOGIN_PATH,
       query: redirect
@@ -134,6 +136,9 @@ export const useAuthStore = defineStore('auth', () => {
     });
   }
 
+  /**
+   * 拉取当前登录用户资料并写入用户域 Store。
+   */
   async function fetchUserInfo() {
     let userInfo: get_auth_profile_response['data'] | null = null;
     const resp = await get_auth_profile();
@@ -144,6 +149,9 @@ export const useAuthStore = defineStore('auth', () => {
     return userStore.userInfo;
   }
 
+  /**
+   * 重置本 Store 局部状态，供全局登出或异常恢复场景调用。
+   */
   function $reset() {
     loginLoading.value = false;
   }

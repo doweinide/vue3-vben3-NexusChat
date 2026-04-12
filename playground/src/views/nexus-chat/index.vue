@@ -20,6 +20,13 @@ const uiStore = useImUiStore();
 const conversationRefs = storeToRefs(conversationStore);
 const uiRefs = storeToRefs(uiStore);
 
+/**
+ * 页面初始化流程：
+ * 1) 确保当前用户信息可用
+ * 2) 建立聊天 WS 连接
+ * 3) 并发预加载会话/好友/申请/黑名单
+ * 4) 默认选中首个会话并进入聊天面板
+ */
 async function initialize() {
   await conversationStore.ensureCurrentUserId();
   conversationStore.setupWs();
@@ -39,6 +46,7 @@ async function initialize() {
   }
 }
 
+// 组合页面用到的最小状态与行为，避免模板中直接耦合多个 store
 const imStore = proxyRefs({
   closeImagePreview: uiStore.closeImagePreview,
   closeMenus: uiStore.closeMenus,

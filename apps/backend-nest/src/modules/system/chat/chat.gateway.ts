@@ -46,6 +46,10 @@ type ChatSocket = Socket & {
   pingInterval: 5000,
   pingTimeout: 6000,
 })
+/**
+ * 聊天 WebSocket 网关：
+ * 负责连接鉴权、房间管理、实时消息分发、在线状态广播。
+ */
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(ChatGateway.name);
 
@@ -76,6 +80,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /**
+   * 推送“输入中”事件给同会话其他成员（排除触发者本人）。
+   */
   emitConversationTyping(
     conversationId: string,
     actorUserId: string,
@@ -106,6 +113,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /**
+   * 广播用户在线/离线状态变化。
+   */
   emitUserPresence(online: boolean, userId: string) {
     this.server.emit('user:presence', {
       online,
@@ -336,6 +346,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return `user:${userId}`;
   }
 
+  /**
+   * 记录用户连接 socket，支持同一用户多端在线。
+   */
   private registerUserSocket(userId: string, socketId: string) {
     const sockets = this.userSocketIds.get(userId) || new Set<string>();
     const wasOnline = sockets.size > 0;
@@ -346,6 +359,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
+  /**
+   * 注销用户连接 socket，仅当最后一个连接断开时才广播离线。
+   */
   private unregisterUserSocket(userId: string, socketId: string) {
     const sockets = this.userSocketIds.get(userId);
     if (!sockets) {

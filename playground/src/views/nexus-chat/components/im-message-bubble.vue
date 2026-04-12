@@ -9,6 +9,12 @@ import { useImUiStore } from '#/store/im-ui';
 
 import ImUserAvatar from './im-user-avatar.vue';
 
+/**
+ * 消息气泡组件：
+ * - 负责文本/图片消息展示
+ * - 提供右键菜单（复制内容、复制消息ID、预览图片）
+ * - 支持群聊场景下的发送者元信息展示
+ */
 interface MessageItem {
   avatar?: string;
   delivered?: boolean;
@@ -33,6 +39,7 @@ const props = withDefaults(
 
 const imUiStore = useImUiStore();
 
+// 复制文本内容到剪贴板
 async function copyText() {
   const text = props.msg.text || '';
   if (!text) {
@@ -43,11 +50,13 @@ async function copyText() {
   message.success('已复制消息内容');
 }
 
+// 复制消息主键 ID，便于排障或定位
 async function copyMessageId() {
   await navigator.clipboard.writeText(props.msg.id);
   message.success('已复制消息ID');
 }
 
+// 打开消息图片预览
 function previewImage() {
   if (!props.msg.image) {
     message.warning('该消息无图片');
@@ -56,6 +65,7 @@ function previewImage() {
   imUiStore.openImagePreview(props.msg.image);
 }
 
+// 根据消息类型动态生成右键菜单项
 function menus() {
   const base = [
     {
@@ -88,6 +98,7 @@ function menus() {
   return base;
 }
 
+// 群成员角色标签映射
 function getRoleLabel(role?: number) {
   if (role === 1) {
     return '群主';

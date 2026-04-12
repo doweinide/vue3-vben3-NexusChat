@@ -7,6 +7,10 @@ import { VbenContextMenu } from '@vben-core/shadcn-ui';
 
 import { useImConversationStore } from '#/store/im-conversation';
 
+/**
+ * 会话列表项组件：
+ * 负责展示单条会话摘要，并通过右键菜单暴露会话操作。
+ */
 interface SessionItem {
   avatar?: string;
   id: string;
@@ -30,6 +34,7 @@ const emit = defineEmits<{
 
 const conversationStore = useImConversationStore();
 
+// 根据是否激活生成差异化视觉样式
 const itemClasses = computed(() => {
   return [
     props.active
@@ -39,22 +44,27 @@ const itemClasses = computed(() => {
   ];
 });
 
+// 触发父组件选中会话
 async function openSession() {
   emit('select', props.item.id);
 }
 
+// 标记当前会话已读
 async function markRead() {
   await conversationStore.markSessionRead(props.item.id);
 }
 
+// 清空当前会话消息
 async function clearMessages() {
   await conversationStore.clearSessionMessages(props.item.id);
 }
 
+// 删除当前会话
 async function removeSession() {
   await conversationStore.removeSession(props.item.id);
 }
 
+// 会话右键菜单项定义
 function menus() {
   return [
     {
