@@ -19,7 +19,7 @@ async function runLint({ format }: LintCommandOptions) {
     await execaCommand(`eslint . --cache --fix`, {
       stdio: 'inherit',
     });
-    await execaCommand(`prettier . --write --cache --log-level warn`, {
+    await execaCommand(`prettier . --write --log-level warn`, {
       stdio: 'inherit',
     });
     return;
