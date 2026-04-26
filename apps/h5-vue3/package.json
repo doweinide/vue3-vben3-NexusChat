@@ -38,6 +38,7 @@
     "@vitejs/plugin-vue-jsx": "^5.1.4",
     "@vue/tsconfig": "^0.8.1",
     "@vueuse/core": "catalog:",
+    "axios": "catalog:",
     "npm-run-all2": "^8.0.4",
     "typescript": "~5.9.3",
     "vite": "^7.3.1",

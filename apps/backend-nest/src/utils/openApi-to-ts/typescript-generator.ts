@@ -362,6 +362,7 @@ class TypeScriptGenerator {
 
     // 添加导入语句
     content.push(this.config.importTemplate);
+    content.push("import type { AxiosRequestConfig } from 'axios';");
 
     // 收集该文件中使用的类型
     if (this.config.separateTypes) {
@@ -447,8 +448,8 @@ class TypeScriptGenerator {
 
     // 构建函数签名
     const parameters = hasParams
-      ? `${paramType}, config?: any`
-      : `config?: any`;
+      ? `${paramType}, config?: Partial<AxiosRequestConfig>`
+      : `config?: Partial<AxiosRequestConfig>`;
     const signature = `export const ${functionName} = async (${parameters}): ${returnType} => {`;
 
     const lines: string[] = [];
