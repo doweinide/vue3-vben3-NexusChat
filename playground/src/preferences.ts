@@ -12,4 +12,7 @@ export const overridesPreferences = defineOverridesPreferences({
     name: import.meta.env.VITE_APP_TITLE,
     defaultHomePath: '/system/menu',
   },
+  theme: {
+    mode: 'light',
+  },
 });

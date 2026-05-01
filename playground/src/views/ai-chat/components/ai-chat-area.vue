@@ -4,8 +4,63 @@ import { nextTick, ref, watch } from 'vue';
 import { useVbenModal } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
+import DOMPurify from 'dompurify';
+import hljs from 'highlight.js';
+import { marked } from 'marked';
+
 import { useChat } from '../hooks/use-chat';
 import ConfigModal from '../modules/config-modal.vue';
+
+import 'highlight.js/styles/github.css';
+
+const markedRenderer = new marked.Renderer();
+markedRenderer.code = ({ lang, text }) => {
+  const language = lang && hljs.getLanguage(lang) ? lang : 'plaintext';
+  const html = hljs.highlight(text, { language }).value;
+  return `<pre><code class="hljs language-${language}">${html}</code></pre>`;
+};
+
+marked.use({
+  breaks: true,
+  gfm: true,
+  renderer: markedRenderer,
+});
+
+const STREAM_MARKDOWN_RENDER_INTERVAL = 100;
+const markdownCache = new Map<
+  string,
+  { html: string; raw: string; updatedAt: number }
+>();
+
+function renderMarkdown(content: string) {
+  if (!content) return '';
+  const rawHtml = marked.parse(content) as string;
+  return DOMPurify.sanitize(rawHtml);
+}
+
+function getRenderedAssistantHtml(item: {
+  content: string;
+  displayContent?: string;
+  id: string;
+  isStreaming?: boolean;
+}) {
+  const raw = item.displayContent ?? item.content;
+  const cached = markdownCache.get(item.id);
+  if (cached && cached.raw === raw) {
+    return cached.html;
+  }
+  // 流式阶段降低全量 Markdown 重算频率，避免长文本时主线程卡顿
+  if (
+    item.isStreaming &&
+    cached &&
+    Date.now() - cached.updatedAt < STREAM_MARKDOWN_RENDER_INTERVAL
+  ) {
+    return cached.html;
+  }
+  const html = renderMarkdown(raw);
+  markdownCache.set(item.id, { html, raw, updatedAt: Date.now() });
+  return html;
+}
 
 const {
   activeTitle,
@@ -20,9 +75,34 @@ const {
   toggleSidebar,
   config,
   handleConfigSave,
+  saveConfigRemote,
 } = useChat();
 
 const messageContainerRef = ref<HTMLElement>();
+const isUserScrolling = ref(false);
+const lastScrollTop = ref(0);
+const AUTO_SCROLL_THRESHOLD = 32;
+
+function isNearBottom(element: HTMLElement) {
+  return (
+    element.scrollHeight - element.scrollTop - element.clientHeight <=
+    AUTO_SCROLL_THRESHOLD
+  );
+}
+
+function handleScroll() {
+  const element = messageContainerRef.value;
+  if (!element) return;
+  const scrollingUp = element.scrollTop < lastScrollTop.value;
+  if (scrollingUp) {
+    // 用户只要主动向上滚动，就暂停自动贴底，避免“被拽回底部”
+    isUserScrolling.value = true;
+  } else if (isNearBottom(element)) {
+    // 用户滚回底部后恢复自动贴底
+    isUserScrolling.value = false;
+  }
+  lastScrollTop.value = element.scrollTop;
+}
 
 const [ConfigModalView, configModalApi] = useVbenModal({
   connectedComponent: ConfigModal,
@@ -44,6 +124,10 @@ function handleSave(payload: any) {
   handleConfigSave(payload);
 }
 
+function handleSaveRemote(payload: any) {
+  void saveConfigRemote(payload);
+}
+
 function handleEnter(event: KeyboardEvent) {
   if (event.key === 'Enter' && !event.shiftKey) {
     event.preventDefault();
@@ -52,6 +136,7 @@ function handleEnter(event: KeyboardEvent) {
 }
 
 async function doSend() {
+  isUserScrolling.value = false; // 发送消息时重置滚动状态
   await sendMessage(() => {
     scrollToBottom();
   });
@@ -59,10 +144,13 @@ async function doSend() {
 
 async function scrollToBottom() {
   await nextTick();
-  if (messageContainerRef.value) {
-    messageContainerRef.value.scrollTop =
-      messageContainerRef.value.scrollHeight;
+  const element = messageContainerRef.value;
+  if (!element) {
+    return;
   }
+  if (isUserScrolling.value && !isNearBottom(element)) return;
+  element.scrollTop = element.scrollHeight;
+  lastScrollTop.value = element.scrollTop;
 }
 
 watch(() => activeMessages.value.length, scrollToBottom);
@@ -70,7 +158,7 @@ watch(() => activeMessages.value.length, scrollToBottom);
 
 <template>
   <section class="flex h-full min-w-0 flex-1 flex-col bg-white">
-    <ConfigModalView @save="handleSave" />
+    <ConfigModalView @save="handleSave" @save-remote="handleSaveRemote" />
 
     <header class="flex h-14 items-center justify-between px-4">
       <div class="flex items-center gap-2">
@@ -111,8 +199,9 @@ watch(() => activeMessages.value.length, scrollToBottom);
     <div
       ref="messageContainerRef"
       class="flex-1 overflow-y-auto px-4 py-6 md:px-12 lg:px-24"
+      @scroll="handleScroll"
     >
-      <div class="mx-auto max-w-3xl space-y-6">
+      <div class="mx-auto max-w-4xl space-y-6">
         <article
           v-for="item in activeMessages"
           :key="item.id"
@@ -121,20 +210,28 @@ watch(() => activeMessages.value.length, scrollToBottom);
         >
           <div
             v-if="item.role === 'assistant'"
-            class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"
+            class="mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white"
           >
             <IconifyIcon icon="lucide:bot" class="h-5 w-5" />
           </div>
 
           <div
-            class="max-w-[85%] whitespace-pre-wrap px-4 py-3 text-base leading-7"
+            class="max-w-[85%] text-base leading-7"
             :class="
               item.role === 'user'
-                ? 'rounded-2xl bg-[#f4f4f4] text-slate-900'
-                : 'text-slate-800'
+                ? 'whitespace-pre-wrap rounded-2xl bg-[#f4f4f4] px-4 py-3 text-slate-900'
+                : 'markdown-body py-1 text-slate-800'
             "
           >
-            {{ item.content }}
+            <template v-if="item.role === 'user'">
+              {{ item.content }}
+            </template>
+            <template v-else>
+              <div
+                :class="{ 'streaming-markdown': item.isStreaming }"
+                v-html="getRenderedAssistantHtml(item)"
+              ></div>
+            </template>
           </div>
         </article>
       </div>
@@ -195,11 +292,106 @@ watch(() => activeMessages.value.length, scrollToBottom);
 </template>
 
 <style scoped>
+@keyframes chat-cursor-blink {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  50.01%,
+  100% {
+    opacity: 0;
+  }
+}
+
 textarea {
   scrollbar-width: none;
 }
 
 textarea::-webkit-scrollbar {
   display: none;
+}
+
+/* 优化 markdown 样式，匹配 ChatGPT 风格 */
+:deep(.markdown-body) {
+  font-family: inherit;
+  line-height: 1.7;
+  color: #334155;
+}
+
+:deep(.markdown-body p) {
+  margin-bottom: 1em;
+}
+
+:deep(.markdown-body p:last-child) {
+  margin-bottom: 0;
+}
+
+:deep(.markdown-body pre) {
+  padding: 1rem;
+  margin: 1em 0;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  color: #f8fafc;
+  background-color: #0f172a;
+  border-radius: 0.5rem;
+}
+
+:deep(.markdown-body code) {
+  padding: 0.2em 0.4em;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+  font-size: 0.875em;
+  color: #0f172a;
+  background-color: #f1f5f9;
+  border-radius: 0.25rem;
+}
+
+:deep(.markdown-body pre code) {
+  padding: 0;
+  color: inherit;
+  background-color: transparent;
+}
+
+:deep(.markdown-body ul) {
+  padding-left: 1.5em;
+  margin-bottom: 1em;
+  list-style-type: disc;
+}
+
+:deep(.markdown-body ol) {
+  padding-left: 1.5em;
+  margin-bottom: 1em;
+  list-style-type: decimal;
+}
+
+:deep(.markdown-body a) {
+  color: #3b82f6;
+  text-decoration: underline;
+}
+
+:deep(.markdown-body strong) {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+:deep(.markdown-body blockquote) {
+  padding-left: 1em;
+  margin-bottom: 1em;
+  font-style: italic;
+  color: #64748b;
+  border-left: 4px solid #cbd5e1;
+}
+
+:deep(.streaming-markdown)::after {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: middle;
+  content: '';
+  background-color: #0f172a;
+  animation: chat-cursor-blink 1s steps(1) infinite;
 }
 </style>

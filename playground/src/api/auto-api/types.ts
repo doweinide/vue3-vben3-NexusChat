@@ -514,6 +514,173 @@ export type post_auth_login_response = {
   /** 响应消息，描述操作结果 */
   message: string;
 };
+export interface post_ai_charts_projects_project_id_conversations_id_request {
+  id: string;
+  projectId: string;
+}
+export type post_ai_charts_projects_project_id_conversations_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 会话ID */
+    conversationId: string;
+    /** 创建时间 */
+    createdAt: string;
+    /** 项目会话映射ID */
+    id: string;
+    /** 项目ID */
+    projectId: string;
+    /** 所属用户ID */
+    userId: string;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export type get_ai_charts_projects_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 项目下会话数 */
+    conversationCount: number;
+    /** 项目下会话ID列表 */
+    conversationIds: string[];
+    /** 创建时间 */
+    createdAt: string;
+    /** 项目ID */
+    id: string;
+    /** 项目名称 */
+    name: string;
+    /** 更新时间 */
+    updatedAt: string;
+    /** 所属用户ID */
+    userId: string;
+  }[];
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export interface post_ai_charts_projects_request {
+  body: {
+    /** 项目名称 */
+    name: string;
+  };
+}
+export type post_ai_charts_projects_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 创建时间 */
+    createdAt: string;
+    /** 项目ID */
+    id: string;
+    /** 项目名称 */
+    name: string;
+    /** 更新时间 */
+    updatedAt: string;
+    /** 所属用户ID */
+    userId: string;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export type get_ai_charts_config_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** API Key */
+    apiKey: string;
+    /** Endpoint */
+    endpoint: string;
+    /** 模型名称 */
+    model: string;
+    /** 温度参数 */
+    temperature: number;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export interface put_ai_charts_config_request {
+  body: {
+    /** API Key */
+    apiKey: string;
+    /** Endpoint */
+    endpoint: string;
+    /** 模型名称 */
+    model: string;
+    /** 温度参数 */
+    temperature: number;
+  };
+}
+export type put_ai_charts_config_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** API Key */
+    apiKey: string;
+    /** Endpoint */
+    endpoint: string;
+    /** 模型名称 */
+    model: string;
+    /** 温度参数 */
+    temperature: number;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export interface delete_ai_charts_conversations_id_request {
+  id: string;
+}
+export type delete_ai_charts_conversations_id_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 是否成功 */
+    success?: boolean;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export interface patch_ai_charts_conversations_id_favorite_request {
+  body: {
+    /** 是否收藏 */
+    isFavorite?: boolean;
+  };
+  id: string;
+}
+export type patch_ai_charts_conversations_id_favorite_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 是否成功 */
+    success?: boolean;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
+export interface patch_ai_charts_conversations_id_pin_request {
+  body: {
+    /** 是否置顶 */
+    isPinned?: boolean;
+  };
+  id: string;
+}
+export type patch_ai_charts_conversations_id_pin_response = {
+  /** 响应状态码，200表示成功，其他表示错误 */
+  code: number;
+  /** 响应数据 */
+  data: {
+    /** 是否成功 */
+    success?: boolean;
+  };
+  /** 响应消息，描述操作结果 */
+  message: string;
+};
 export interface post_chats_id_messages_request {
   body: {
     /** 客户端消息ID，建议前端生成用于幂等 */

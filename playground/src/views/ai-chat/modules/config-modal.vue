@@ -14,6 +14,7 @@ interface AiConfig {
 
 const emit = defineEmits<{
   save: [AiConfig];
+  saveRemote: [AiConfig];
 }>();
 
 const schema: VbenFormSchema[] = [
@@ -87,10 +88,33 @@ const [Modal, modalApi] = useVbenModal({
     });
   },
 });
+
+async function emitSaveRemote() {
+  const { valid } = await formApi.validate();
+  if (!valid) {
+    return;
+  }
+  const values = await formApi.getValues();
+  emit('saveRemote', {
+    apiKey: String(values.apiKey ?? '').trim(),
+    endpoint: String(values.endpoint ?? '').trim(),
+    model: String(values.model ?? '').trim(),
+    temperature: Number(values.temperature ?? 0.7),
+  });
+}
 </script>
 
 <template>
   <Modal title="AI 配置" class="w-[560px]">
     <Form class="mx-4" />
+    <div class="mx-4 mb-3 mt-1 flex justify-end">
+      <button
+        type="button"
+        class="rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 transition hover:bg-slate-50"
+        @click="emitSaveRemote"
+      >
+        远端保存
+      </button>
+    </div>
   </Modal>
 </template>

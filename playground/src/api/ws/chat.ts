@@ -369,6 +369,8 @@ class ChatWsClient {
 
   /**
    * 带回执确认的消息发射 (Promise 化)
+   * @param event 事件名称
+   * @param payload 事件负载
    * @param timeout 超时时间，默认 8s
    */
   private emitWithAck(event: string, payload: any, timeout = 8000) {
