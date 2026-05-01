@@ -75,6 +75,9 @@ export class ChatService {
     body: typeof CreateConversationRequestSchema.Type,
   ) {
     const uniqueUserIds = [...new Set([userId, ...body.participantUserIds])];
+    const scene =
+      body.scene ??
+      (body.type === 2 && body.participantUserIds.length === 0 ? 2 : 1);
 
     if (body.type === 1 && uniqueUserIds.length !== 2) {
       throw new BadRequestException('单聊必须只有两个用户');
@@ -109,6 +112,7 @@ export class ChatService {
     const created = await this.prisma.conversation.create({
       data: {
         type: body.type,
+        scene,
         uniqueKey: body.uniqueKey ?? null,
         name: body.name ?? null,
         avatar: body.avatar ?? null,
@@ -202,9 +206,11 @@ export class ChatService {
   // 分页查询当前用户可见会话，并生成预览字段
   async findAll(userId: string, query: typeof ConversationQuerySchema.Type) {
     const { page = 1, limit = 10, keyword, type } = query;
+    const scene = query.scene ?? 1;
     const skip = (page - 1) * limit;
 
     const conversationWhere: any = {};
+    conversationWhere.scene = scene;
     if (type) {
       conversationWhere.type = type;
     }
@@ -256,6 +262,7 @@ export class ChatService {
       return {
         id: participant.conversation.id,
         type: participant.conversation.type,
+        scene: participant.conversation.scene,
         name: participant.conversation.name,
         avatar: participant.conversation.avatar,
         lastMessageAt: participant.conversation.lastMessageAt,

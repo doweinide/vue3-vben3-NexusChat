@@ -12,6 +12,12 @@ export const ConversationTypeSchema = createSchema(
   '会话类型',
 );
 
+export const ConversationSceneSchema = createSchema(
+  z.number().int().min(1).max(2),
+  'ConversationScene',
+  '会话场景（1=真人聊天，2=AI聊天）',
+);
+
 export const ParticipantRoleSchema = createSchema(
   z.number().int().min(1).max(3),
   'ParticipantRole',
@@ -84,6 +90,7 @@ export const ConversationSchema = createSchema(
   z.object({
     id: z.string().describe('会话ID'),
     type: z.number().int().min(1).max(2).describe('会话类型'),
+    scene: z.number().int().min(1).max(2).describe('会话场景（1=真人聊天，2=AI聊天）'),
     name: z.string().nullable().optional().describe('会话名称'),
     avatar: z.string().nullable().optional().describe('会话头像'),
     uniqueKey: z.string().nullable().optional().describe('私聊唯一键'),
@@ -140,6 +147,13 @@ export const ConversationQuerySchema = createSchema(
       .max(2)
       .optional()
       .describe('按会话类型筛选'),
+    scene: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(2)
+      .optional()
+      .describe('按会话场景筛选（1=真人聊天，2=AI聊天）'),
   }),
   'ConversationQuery',
   '会话查询参数',
@@ -149,6 +163,14 @@ export const CreateConversationRequestSchema = createSchema(
   z
     .object({
       type: z.coerce.number().int().min(1).max(2).describe('会话类型'),
+      scene: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(2)
+        .optional()
+        .default(1)
+        .describe('会话场景（1=真人聊天，2=AI聊天）'),
       uniqueKey: z.string().max(255).optional().describe('私聊唯一键'),
       name: z.string().max(100).nullable().optional().describe('会话名称'),
       avatar: z.string().max(500).nullable().optional().describe('会话头像'),

@@ -203,11 +203,17 @@ export class AiChartService {
 
   private async ensureParticipant(conversationId: string, userId: string) {
     const participant = await this.prisma.conversationParticipant.findFirst({
-      where: { conversationId, userId },
+      where: {
+        conversationId,
+        userId,
+        conversation: {
+          scene: 2,
+        },
+      },
       select: { id: true },
     });
     if (!participant) {
-      throw new NotFoundException('会话不存在或无访问权限');
+      throw new NotFoundException('AI 会话不存在或无访问权限');
     }
     return participant;
   }

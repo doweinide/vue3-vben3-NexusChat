@@ -4347,6 +4347,13 @@
                     "maximum": 2,
                     "description": "会话类型"
                   },
+                  "scene": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2,
+                    "default": 1,
+                    "description": "会话场景（1=真人聊天，2=AI聊天）"
+                  },
                   "uniqueKey": {
                     "type": "string",
                     "maxLength": 255,
@@ -4422,6 +4429,12 @@
                           "maximum": 2,
                           "description": "会话类型"
                         },
+                        "scene": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2,
+                          "description": "会话场景（1=真人聊天，2=AI聊天）"
+                        },
                         "name": {
                           "type": "string",
                           "nullable": true,
@@ -4474,6 +4487,7 @@
                       "required": [
                         "id",
                         "type",
+                        "scene",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -4612,6 +4626,18 @@
             "description": "按会话类型筛选",
             "name": "type",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "description": "按会话场景筛选（1=真人聊天，2=AI聊天）"
+            },
+            "required": false,
+            "description": "按会话场景筛选（1=真人聊天，2=AI聊天）",
+            "name": "scene",
+            "in": "query"
           }
         ],
         "responses": {
@@ -4648,6 +4674,12 @@
                                 "minimum": 1,
                                 "maximum": 2,
                                 "description": "会话类型"
+                              },
+                              "scene": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2,
+                                "description": "会话场景（1=真人聊天，2=AI聊天）"
                               },
                               "name": {
                                 "type": "string",
@@ -4720,6 +4752,7 @@
                             "required": [
                               "id",
                               "type",
+                              "scene",
                               "createdAt",
                               "updatedAt",
                               "preview",
@@ -4893,6 +4926,12 @@
                               "maximum": 2,
                               "description": "会话类型"
                             },
+                            "scene": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 2,
+                              "description": "会话场景（1=真人聊天，2=AI聊天）"
+                            },
                             "name": {
                               "type": "string",
                               "nullable": true,
@@ -4945,6 +4984,7 @@
                           "required": [
                             "id",
                             "type",
+                            "scene",
                             "createdAt",
                             "updatedAt"
                           ],
@@ -5447,6 +5487,12 @@
                           "maximum": 2,
                           "description": "会话类型"
                         },
+                        "scene": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 2,
+                          "description": "会话场景（1=真人聊天，2=AI聊天）"
+                        },
                         "name": {
                           "type": "string",
                           "nullable": true,
@@ -5499,6 +5545,7 @@
                       "required": [
                         "id",
                         "type",
+                        "scene",
                         "createdAt",
                         "updatedAt"
                       ],

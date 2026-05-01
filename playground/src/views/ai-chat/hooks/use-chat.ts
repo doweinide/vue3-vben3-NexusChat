@@ -450,8 +450,9 @@ async function createConversation(): Promise<Conversation | null> {
         canChat: true,
         isStranger: false,
         name: '新聊天',
+        scene: 2,
         type: 2,
-      },
+      } as any,
     });
     const item: Conversation = {
       id: created.id,
@@ -622,7 +623,8 @@ async function loadConversations() {
       params: {
         limit: 100,
         page: 1,
-      },
+        scene: 2,
+      } as any,
     });
     const nextConversations = (result.items ?? []).map((item) => ({
       id: item.id,

@@ -4,5 +4,11 @@
     "endpoint": "https://api.deepseek.com",
     "model": "deepseek-v4-flash",
     "temperature": 0.7
+  },
+  "cmomz5c700000n0yk0lr6iyqo": {
+    "apiKey": "sk-dd07765ac2c6416db37ad2442488bcbf",
+    "endpoint": "https://api.deepseek.com",
+    "model": "deepseek-v4-flash",
+    "temperature": 0.7
   }
 }

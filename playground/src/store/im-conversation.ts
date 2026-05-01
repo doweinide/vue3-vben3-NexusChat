@@ -497,7 +497,8 @@ export const useImConversationStore = defineStore(
             keyword: keyword || undefined,
             limit: 50,
             page: 1,
-          },
+            scene: 1,
+          } as any,
         });
         sessions.value = (data.items || []).map((item) => mapSession(item));
       } finally {
@@ -665,9 +666,10 @@ export const useImConversationStore = defineStore(
           isStranger: false,
           name: friendName,
           participantUserIds: [friendId],
+          scene: 1,
           type: 1,
           uniqueKey,
-        },
+        } as any,
       });
       return data.id;
     }
@@ -688,8 +690,9 @@ export const useImConversationStore = defineStore(
           isStranger: false,
           name,
           participantUserIds: members,
+          scene: 1,
           type: 2,
-        },
+        } as any,
       });
       return data.id;
     }

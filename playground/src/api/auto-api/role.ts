@@ -1,34 +1,12 @@
-import type { AxiosRequestConfig } from 'axios';
-
-import type {
-  delete_roles_id_request,
-  delete_roles_id_response,
-  get_roles_id_permissions_request,
-  get_roles_id_permissions_response,
-  get_roles_id_request,
-  get_roles_id_response,
-  get_roles_request,
-  get_roles_response,
-  patch_roles_id_request,
-  patch_roles_id_response,
-  post_roles_check_name_request,
-  post_roles_check_name_response,
-  post_roles_id_permissions_request,
-  post_roles_id_permissions_response,
-  post_roles_request,
-  post_roles_response,
-} from './types';
-
 import { request } from '#/api/request';
+import type { AxiosRequestConfig } from 'axios';
+import type { delete_roles_id_request, delete_roles_id_response, get_roles_id_permissions_request, get_roles_id_permissions_response, get_roles_id_request, get_roles_id_response, get_roles_request, get_roles_response, patch_roles_id_request, patch_roles_id_response, post_roles_check_name_request, post_roles_check_name_response, post_roles_id_permissions_request, post_roles_id_permissions_response, post_roles_request, post_roles_response } from './types';
 
 /**
  * 获取角色权限
  * 获取角色的菜单权限列表
  */
-export const get_roles_id_permissions = async (
-  params: get_roles_id_permissions_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<get_roles_id_permissions_response['data']> => {
+export const get_roles_id_permissions = async (params: get_roles_id_permissions_request, config?: Partial<AxiosRequestConfig>): Promise<get_roles_id_permissions_response['data']> => {
   const response = await request<get_roles_id_permissions_response['data']>({
     url: `/api/roles/${params.id}/permissions`,
     method: 'GET',
@@ -41,10 +19,7 @@ export const get_roles_id_permissions = async (
  * 分配角色权限
  * 为角色分配菜单权限
  */
-export const post_roles_id_permissions = async (
-  params: post_roles_id_permissions_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<post_roles_id_permissions_response['data']> => {
+export const post_roles_id_permissions = async (params: post_roles_id_permissions_request, config?: Partial<AxiosRequestConfig>): Promise<post_roles_id_permissions_response['data']> => {
   const response = await request<post_roles_id_permissions_response['data']>({
     url: `/api/roles/${params.id}/permissions`,
     method: 'POST',
@@ -58,10 +33,7 @@ export const post_roles_id_permissions = async (
  * 检查角色名称是否存在
  * 检查指定的角色名称是否已存在
  */
-export const post_roles_check_name = async (
-  params: post_roles_check_name_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<post_roles_check_name_response['data']> => {
+export const post_roles_check_name = async (params: post_roles_check_name_request, config?: Partial<AxiosRequestConfig>): Promise<post_roles_check_name_response['data']> => {
   const response = await request<post_roles_check_name_response['data']>({
     url: '/api/roles/check-name',
     method: 'POST',
@@ -75,10 +47,7 @@ export const post_roles_check_name = async (
  * 获取角色列表
  * 获取角色列表，支持分页和搜索
  */
-export const get_roles = async (
-  params: get_roles_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<get_roles_response['data']> => {
+export const get_roles = async (params: get_roles_request, config?: Partial<AxiosRequestConfig>): Promise<get_roles_response['data']> => {
   const response = await request<get_roles_response['data']>({
     url: '/api/roles',
     method: 'GET',
@@ -92,10 +61,7 @@ export const get_roles = async (
  * 创建角色
  * 创建新的角色
  */
-export const post_roles = async (
-  params: post_roles_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<post_roles_response['data']> => {
+export const post_roles = async (params: post_roles_request, config?: Partial<AxiosRequestConfig>): Promise<post_roles_response['data']> => {
   const response = await request<post_roles_response['data']>({
     url: '/api/roles',
     method: 'POST',
@@ -109,10 +75,7 @@ export const post_roles = async (
  * 获取角色详情
  * 根据ID获取角色详情
  */
-export const get_roles_id = async (
-  params: get_roles_id_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<get_roles_id_response['data']> => {
+export const get_roles_id = async (params: get_roles_id_request, config?: Partial<AxiosRequestConfig>): Promise<get_roles_id_response['data']> => {
   const response = await request<get_roles_id_response['data']>({
     url: `/api/roles/${params.id}`,
     method: 'GET',
@@ -125,10 +88,7 @@ export const get_roles_id = async (
  * 删除角色
  * 根据ID删除角色
  */
-export const delete_roles_id = async (
-  params: delete_roles_id_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<delete_roles_id_response['data']> => {
+export const delete_roles_id = async (params: delete_roles_id_request, config?: Partial<AxiosRequestConfig>): Promise<delete_roles_id_response['data']> => {
   const response = await request<delete_roles_id_response['data']>({
     url: `/api/roles/${params.id}`,
     method: 'DELETE',
@@ -141,10 +101,7 @@ export const delete_roles_id = async (
  * 更新角色
  * 根据ID更新角色信息
  */
-export const patch_roles_id = async (
-  params: patch_roles_id_request,
-  config?: Partial<AxiosRequestConfig>,
-): Promise<patch_roles_id_response['data']> => {
+export const patch_roles_id = async (params: patch_roles_id_request, config?: Partial<AxiosRequestConfig>): Promise<patch_roles_id_response['data']> => {
   const response = await request<patch_roles_id_response['data']>({
     url: `/api/roles/${params.id}`,
     method: 'PATCH',

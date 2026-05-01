@@ -4,7 +4,7 @@
  * 此文件由 merge.js 脚本自动生成，请勿手动编辑
  * 如需修改，请编辑 prisma/schemas 目录下的对应文件
  * 
- * 生成时间: 2026/5/1 14:05:10
+ * 生成时间: 2026/5/1 21:50:01
  * 
  * 更多信息请参考: https://pris.ly/d/prisma-schema
  */
@@ -83,6 +83,7 @@ model AiChatUserPreference {
 model Conversation {
   id            String    @id @default(cuid())
   type          Int       @db.SmallInt
+  scene         Int       @default(1) @db.SmallInt
   name          String?   @db.VarChar(100)
   avatar        String?   @db.VarChar(500)
   uniqueKey     String?   @unique @map("unique_key")
@@ -101,6 +102,7 @@ model Conversation {
 
   @@index([lastMessageAt(sort: Desc)], map: "idx_conversations_last_message_at")
   @@index([createdAt(sort: Desc)], map: "idx_conversations_created_at")
+  @@index([scene], map: "idx_conversations_scene")
   @@map("conversations")
 }
 
