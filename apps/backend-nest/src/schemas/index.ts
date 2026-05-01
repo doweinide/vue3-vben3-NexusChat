@@ -7,6 +7,7 @@
 export * from './base/base.schema';
 export { createSchema } from './base/schema.factory';
 
+export * from './common/ai-chart.schema';
 // 通用 Schema 导出
 export * from './common/auth.schema';
 export * from './common/chat.schema';

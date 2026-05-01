@@ -1,0 +1,51 @@
+model AiChatProject {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user  User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items AiChatProjectItem[]
+
+  @@unique([userId, name], map: "uk_ai_chat_projects_user_name")
+  @@index([userId], map: "idx_ai_chat_projects_user_id")
+  @@index([createdAt(sort: Desc)], map: "idx_ai_chat_projects_created_at")
+  @@map("ai_chat_projects")
+}
+
+model AiChatProjectItem {
+  id             String   @id @default(cuid())
+  projectId      String   @map("project_id")
+  conversationId String   @map("conversation_id")
+  userId         String   @map("user_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project      AiChatProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, conversationId], map: "uk_ai_chat_project_items_project_conversation")
+  @@index([userId], map: "idx_ai_chat_project_items_user_id")
+  @@index([conversationId], map: "idx_ai_chat_project_items_conversation_id")
+  @@map("ai_chat_project_items")
+}
+
+model AiChatUserPreference {
+  id                        String   @id @default(cuid())
+  conversationParticipantId String   @map("conversation_participant_id")
+  conversationId            String   @map("conversation_id")
+  userId                    String   @map("user_id")
+  isFavorite                Boolean  @default(false) @map("is_favorite")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  conversationParticipant ConversationParticipant @relation(fields: [conversationParticipantId], references: [id], onDelete: Cascade)
+  conversation           Conversation            @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationParticipantId], map: "uk_ai_chat_user_preferences_participant")
+  @@index([userId], map: "idx_ai_chat_user_preferences_user_id")
+  @@index([conversationId], map: "idx_ai_chat_user_preferences_conversation_id")
+  @@map("ai_chat_user_preferences")
+}

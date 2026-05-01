@@ -37,6 +37,18 @@ export class PrismaService implements OnModuleInit {
     return this.client.$transaction.bind(this.client);
   }
 
+  get aiChatProject() {
+    return this.client.aiChatProject;
+  }
+
+  get aiChatProjectItem() {
+    return this.client.aiChatProjectItem;
+  }
+
+  get aiChatUserPreference() {
+    return this.client.aiChatUserPreference;
+  }
+
   get blocklist() {
     return this.client.blocklist;
   }

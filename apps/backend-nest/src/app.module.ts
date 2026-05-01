@@ -10,6 +10,7 @@ import databaseConfig from './config/database.config';
 import { PathCollector } from './config/path-collector';
 import { ResponseFormatInterceptor } from './interceptors/response-format.interceptor';
 import { OpenApiGeneratorModule } from './modules/docs/openapi-generator/openapi-generator.module';
+import { AiChartModule } from './modules/system/ai-chart/ai-chart.module';
 import { AuthModule } from './modules/system/auth/auth.module';
 import { ChatModule } from './modules/system/chat/chat.module';
 import { DepartmentModule } from './modules/system/department/department.module';
@@ -56,6 +57,7 @@ import { TestValidationController } from './test-validation.controller';
     // 业务模块
     UserModule, // 用户管理
     AuthModule, // 认证授权
+    AiChartModule,
     ChatModule,
     FriendModule,
     DepartmentModule, // 部门管理
