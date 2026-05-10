@@ -1,7 +1,5 @@
 import type { Socket } from 'socket.io-client';
 
-import { useAppConfig } from '@vben/hooks';
-
 import { io } from 'socket.io-client';
 
 /**
@@ -142,10 +140,12 @@ class ChatWsClient {
       return this.socket;
     }
 
-    const namespaceUrl = this.getNamespaceUrl();
-    this.socket = io(namespaceUrl, {
+    this.socket = io('http://47.109.205.166/chat', {
       auth: { token: `Bearer ${token}` },
       autoConnect: true,
+      withCredentials: true,
+      path: '/chatApi/socket.io',
+      transports: ['websocket', 'polling'],
       reconnection: true, // 开启自动重连
       reconnectionAttempts: 5, // 最大重试次数
       reconnectionDelay: 1000, // 基础重试延迟
@@ -445,25 +445,6 @@ class ChatWsClient {
         task.reject?.(error);
       }
     }
-  }
-
-  /**
-   * 根据环境变量构建 WebSocket URL
-   */
-  private getNamespaceUrl() {
-    const wsUrl = import.meta.env.VITE_GLOB_WS_URL?.trim();
-    if (wsUrl) return wsUrl.replace(/\/+$/, '');
-
-    const { apiURL } = useAppConfig(import.meta.env, import.meta.env.PROD);
-    if (/^https?:\/\//i.test(apiURL)) {
-      const parsed = new URL(apiURL, window.location.origin);
-      return `${parsed.origin}/chat`;
-    }
-    if (import.meta.env.DEV) {
-      return `${window.location.protocol}//${window.location.hostname}:4100/chat`;
-    }
-    const parsed = new URL(apiURL, window.location.origin);
-    return `${parsed.origin}/chat`;
   }
 
   /**

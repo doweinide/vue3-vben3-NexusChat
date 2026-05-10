@@ -209,8 +209,7 @@ export class ChatService {
     const scene = query.scene ?? 1;
     const skip = (page - 1) * limit;
 
-    const conversationWhere: any = {};
-    conversationWhere.scene = scene;
+    const conversationWhere: any = { scene };
     if (type) {
       conversationWhere.type = type;
     }

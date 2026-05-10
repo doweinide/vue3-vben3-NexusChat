@@ -90,7 +90,12 @@ export const ConversationSchema = createSchema(
   z.object({
     id: z.string().describe('会话ID'),
     type: z.number().int().min(1).max(2).describe('会话类型'),
-    scene: z.number().int().min(1).max(2).describe('会话场景（1=真人聊天，2=AI聊天）'),
+    scene: z
+      .number()
+      .int()
+      .min(1)
+      .max(2)
+      .describe('会话场景（1=真人聊天，2=AI聊天）'),
     name: z.string().nullable().optional().describe('会话名称'),
     avatar: z.string().nullable().optional().describe('会话头像'),
     uniqueKey: z.string().nullable().optional().describe('私聊唯一键'),

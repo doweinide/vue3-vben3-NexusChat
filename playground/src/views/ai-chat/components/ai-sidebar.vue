@@ -4,12 +4,14 @@ import type { Conversation } from '../hooks/use-chat';
 import { computed, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
+import { useUserStore } from '@vben/stores';
 
 import { Input, message, Select } from 'ant-design-vue';
 
 import { useChat } from '../hooks/use-chat';
 import ActionPopover from './action-popover.vue';
 
+const userStore = useUserStore();
 const {
   sidebarCollapsed,
   toggleSidebar,
@@ -27,6 +29,22 @@ const {
   deleteConversation,
   addConversationToProject,
 } = useChat();
+
+const displayUserName = computed(() => {
+  const user = userStore.userInfo as Record<string, any> | undefined;
+  return (
+    user?.realName ||
+    user?.name ||
+    user?.nickname ||
+    user?.username ||
+    user?.userName ||
+    '未登录用户'
+  );
+});
+
+const displayUserInitial = computed(() =>
+  String(displayUserName.value).trim().slice(0, 1).toUpperCase(),
+);
 
 const projectName = ref('');
 const selectedProjectId = ref('');
@@ -517,10 +535,12 @@ async function handleCreateProject() {
           <div
             class="flex h-8 w-8 items-center justify-center rounded-full bg-rose-200 text-sm font-semibold text-rose-800"
           >
-            hw
+            {{ displayUserInitial }}
           </div>
           <div class="flex flex-col items-start">
-            <span class="text-sm font-medium text-slate-800">hwx sjh</span>
+            <span class="text-sm font-medium text-slate-800">{{
+              displayUserName
+            }}</span>
             <span class="text-xs text-slate-500">免费版</span>
           </div>
         </div>

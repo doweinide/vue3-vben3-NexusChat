@@ -16,7 +16,7 @@ const config = defineConfig(async () => {
               return path.replace(/^\/api/, '');
             },
             // mock代理目标地址
-            target: 'http://localhost:4100',
+            target: 'http://47.109.205.166/chatApi/',
             ws: true,
           },
         },
