@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 
@@ -17,9 +17,15 @@ const {
 
 const searchQuery = ref('');
 const inputRef = ref<HTMLInputElement | null>(null);
+const modalWidth = ref(640);
+
+function syncModalWidth() {
+  modalWidth.value = Math.min(640, Math.max(320, window.innerWidth - 24));
+}
 
 watch(isSearchOpen, async (val) => {
   if (val) {
+    syncModalWidth();
     searchQuery.value = '';
     await nextTick();
     // Use a small delay to ensure modal is rendered and input is focusable
@@ -54,6 +60,18 @@ function handleCreate() {
   createConversation();
   closeSearch();
 }
+
+watch(isSearchOpen, (val) => {
+  if (val) {
+    window.addEventListener('resize', syncModalWidth);
+    return;
+  }
+  window.removeEventListener('resize', syncModalWidth);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncModalWidth);
+});
 </script>
 
 <template>
@@ -61,7 +79,7 @@ function handleCreate() {
     :open="isSearchOpen"
     :footer="null"
     :closable="false"
-    :width="640"
+    :width="modalWidth"
     :body-style="{ padding: 0 }"
     @cancel="closeSearch"
     wrap-class-name="chat-search-modal"

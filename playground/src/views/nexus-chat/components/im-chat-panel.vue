@@ -360,7 +360,7 @@ onBeforeUnmount(() => {
             fallback-class="flex size-full items-center justify-center bg-white/10 text-xs font-semibold text-gray-200"
           />
           <div
-            class="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-[#111827] bg-emerald-500"
+            class="absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-[#111827]"
             :class="[
               imStore.isActiveSessionOnline ? 'bg-emerald-500' : 'bg-amber-400',
             ]"
@@ -514,9 +514,12 @@ onBeforeUnmount(() => {
           :key="member.id"
           class="flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5"
         >
-          <img
-            :src="member.avatar || 'https://i.pravatar.cc/150?img=1'"
-            class="size-7 rounded-full object-cover"
+          <ImUserAvatar
+            :avatar="member.avatar"
+            :name="member.username"
+            :alt="member.username"
+            wrapper-class="size-7 overflow-hidden rounded-full"
+            fallback-class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
           />
           <div class="min-w-0 flex-1">
             <div class="truncate text-xs text-gray-200">

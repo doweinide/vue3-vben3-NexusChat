@@ -7,6 +7,8 @@ import { VbenContextMenu } from '@vben-core/shadcn-ui';
 
 import { useImConversationStore } from '#/store/im-conversation';
 
+import ImUserAvatar from './im-user-avatar.vue';
+
 /**
  * 会话列表项组件：
  * 负责展示单条会话摘要，并通过右键菜单暴露会话操作。
@@ -111,23 +113,17 @@ function menus() {
       @click="emit('select', item.id)"
     >
       <div class="relative">
-        <img
-          v-if="item.avatar"
-          :src="item.avatar"
+        <ImUserAvatar
+          :avatar="item.avatar"
+          :name="item.name || item.initial"
           :alt="item.name"
-          class="size-12 rounded-full object-cover p-0.5 transition-all"
-          :class="[
+          :wrapper-class="
             active
-              ? 'ring-2 ring-rose-500/50'
-              : 'ring-white/20 group-hover:ring-2',
-          ]"
+              ? 'size-12 overflow-hidden rounded-full p-0.5 ring-2 ring-rose-500/50 transition-all'
+              : 'size-12 overflow-hidden rounded-full p-0.5 ring-1 ring-white/20 transition-all group-hover:ring-2'
+          "
+          fallback-class="flex size-full items-center justify-center bg-gradient-to-br from-violet-500 to-fuchsia-500 text-lg font-bold text-white shadow-lg"
         />
-        <div
-          v-else
-          class="flex size-12 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 p-0.5 text-lg font-bold text-white shadow-lg ring-white/20 transition-all group-hover:ring-2"
-        >
-          {{ item.initial }}
-        </div>
         <div
           v-if="item.online"
           class="absolute bottom-0 right-0 size-3 rounded-full border-2 border-[#111827] bg-emerald-500"

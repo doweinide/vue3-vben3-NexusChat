@@ -785,6 +785,149 @@ export function useChat() {
     void initData();
   }
 
+  const regenerateAssistantMessage = async (
+    assistantMessageId: string,
+    onScroll?: () => void,
+  ) => {
+    if (isLoading.value) {
+      return;
+    }
+    const currentConversation = activeConversation.value;
+    if (!currentConversation) {
+      errorText.value = '当前无可用会话，请先新建会话后重试。';
+      return;
+    }
+    if (!config.apiKey.trim()) {
+      errorText.value = '请先配置 API Key。';
+      return;
+    }
+    if (!config.endpoint.trim()) {
+      errorText.value = '请先配置 Endpoint。';
+      return;
+    }
+    const assistantIndex = currentConversation.messages.findIndex(
+      (item) => item.id === assistantMessageId,
+    );
+    if (assistantIndex < 0) {
+      return;
+    }
+    const assistantMessage = currentConversation.messages[assistantIndex];
+    if (!assistantMessage || assistantMessage.role !== 'assistant') {
+      return;
+    }
+    const requestMessages = currentConversation.messages
+      .slice(0, assistantIndex)
+      .map((item) => ({ role: item.role, content: item.content }));
+    if (requestMessages.length === 0) {
+      message.warning('当前消息暂不支持重试');
+      return;
+    }
+    // 若当前助手消息后方存在消息，重试时需要截断后续上下文，避免上下文污染
+    if (assistantIndex < currentConversation.messages.length - 1) {
+      currentConversation.messages = currentConversation.messages.slice(
+        0,
+        assistantIndex + 1,
+      );
+    }
+    const getAssistantMessageReactive = () =>
+      currentConversation.messages.find((item) => item.id === assistantMessageId);
+
+    const initialAssistantMessage = getAssistantMessageReactive();
+    if (!initialAssistantMessage) {
+      return;
+    }
+
+    errorText.value = '';
+    isLoading.value = true;
+    initialAssistantMessage.content = '';
+    initialAssistantMessage.displayContent = '';
+    initialAssistantMessage.isStreaming = true;
+    onScroll?.();
+    abortControllerRef.value = new AbortController();
+
+    try {
+      const requestParams: any = {
+        model: config.model,
+        messages: requestMessages,
+        temperature: config.temperature,
+        stream: true,
+      };
+      if (config.model.toLowerCase().includes('deepseek')) {
+        requestParams.thinking = { type: 'enabled' };
+        requestParams.reasoning_effort = 'high';
+      }
+      let assistantContent = '';
+      let scrollRaf = 0;
+      const scheduleScroll = () => {
+        if (scrollRaf) {
+          return;
+        }
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          onScroll?.();
+        });
+      };
+
+      await streamChatCompletionBySse({
+        apiKey: config.apiKey.trim(),
+        endpoint: config.endpoint,
+        body: requestParams,
+        signal: abortControllerRef.value.signal,
+        onDelta: (delta: string) => {
+          assistantContent = `${assistantContent}${delta}`;
+          const assistantMessageCurrent = getAssistantMessageReactive();
+          if (!assistantMessageCurrent) {
+            return;
+          }
+          assistantMessageCurrent.content = assistantContent;
+          assistantMessageCurrent.displayContent = assistantContent;
+          scheduleScroll();
+        },
+      });
+
+      if (scrollRaf) {
+        cancelAnimationFrame(scrollRaf);
+      }
+      const completedAssistantMessage = getAssistantMessageReactive();
+      if (!completedAssistantMessage) {
+        throw new Error('助手消息状态同步失败，请重试。');
+      }
+      completedAssistantMessage.displayContent = completedAssistantMessage.content;
+      completedAssistantMessage.isStreaming = false;
+      if (!completedAssistantMessage.content) {
+        throw new Error(
+          '接口返回为空，请检查模型和 Endpoint 是否兼容 OpenAI chat.completions 协议。',
+        );
+      }
+      void persistConversationMessage(
+        currentConversation.id,
+        completedAssistantMessage.content,
+        'assistant',
+        completedAssistantMessage.id,
+      );
+    } catch (error: any) {
+      const assistantMessageCurrent = getAssistantMessageReactive();
+      if (error?.name === 'AbortError') {
+        if (assistantMessageCurrent) {
+          assistantMessageCurrent.isStreaming = false;
+          assistantMessageCurrent.content = '已停止生成。';
+          assistantMessageCurrent.displayContent = assistantMessageCurrent.content;
+        }
+        return;
+      }
+      if (assistantMessageCurrent) {
+        assistantMessageCurrent.isStreaming = false;
+        assistantMessageCurrent.content = '请求失败，请检查配置后重试。';
+        assistantMessageCurrent.displayContent = assistantMessageCurrent.content;
+      }
+      errorText.value = error?.message ?? '请求失败';
+    } finally {
+      isLoading.value = false;
+      abortControllerRef.value = undefined;
+      onScroll?.();
+    }
+  };
+
   return {
     config,
     conversations,
@@ -813,6 +956,7 @@ export function useChat() {
     favoriteConversation,
     deleteConversation,
     addConversationToProject,
+    regenerateAssistantMessage,
     openSearch: () => {
       isSearchOpen.value = true;
     },

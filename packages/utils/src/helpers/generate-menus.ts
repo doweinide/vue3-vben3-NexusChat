@@ -82,7 +82,8 @@ function generateMenus(
 
   // 对菜单进行排序，避免order=0时被替换成999的问题
   menus = [...menus].sort(
-    (a: MenuRecordRaw, b: MenuRecordRaw) => (a?.order ?? 999) - (b?.order ?? 999),
+    (a: MenuRecordRaw, b: MenuRecordRaw) =>
+      (a?.order ?? 999) - (b?.order ?? 999),
   );
 
   // 过滤掉隐藏的菜单项

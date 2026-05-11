@@ -15,4 +15,7 @@ export const overridesPreferences = defineOverridesPreferences({
   theme: {
     mode: 'light',
   },
+  widget: {
+    timezone: false,
+  },
 });

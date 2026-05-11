@@ -98,9 +98,7 @@ export const useImConversationStore = defineStore(
         userStore.userInfo?.username ||
         'Unknown User',
     );
-    const currentUserAvatar = computed(
-      () => userStore.userInfo?.avatar || 'https://i.pravatar.cc/150?img=68',
-    );
+    const currentUserAvatar = computed(() => userStore.userInfo?.avatar);
     // 当前激活会话与其上下文派生数据
     const activeSession = computed(() =>
       sessions.value.find((item) => item.id === activeSessionId.value),

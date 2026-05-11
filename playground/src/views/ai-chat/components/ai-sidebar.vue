@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { Conversation } from '../hooks/use-chat';
 
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { IconifyIcon } from '@vben/icons';
 import { useUserStore } from '@vben/stores';
@@ -60,6 +60,9 @@ const actionTarget = ref<
 const showMovePanel = ref(false);
 const showRenamePanel = ref(false);
 const renameValue = ref('');
+const isMobile = ref(
+  typeof window === 'undefined' ? false : window.innerWidth < 768,
+);
 
 const projectOptions = computed(() =>
   projects.value.map((item) => ({
@@ -132,6 +135,30 @@ const actionMenuActions = computed(() =>
     ? conversationMenuActions.value
     : projectMenuActions.value,
 );
+
+const sidebarClass = computed(() => {
+  if (isMobile.value) {
+    return sidebarCollapsed.value
+      ? 'pointer-events-none fixed inset-y-0 left-0 z-[1100] w-[82vw] max-w-[320px] -translate-x-full opacity-0 shadow-none'
+      : 'fixed inset-y-0 left-0 z-[1100] w-[82vw] max-w-[320px] translate-x-0 opacity-100 shadow-xl';
+  }
+  return sidebarCollapsed.value
+    ? 'w-0 overflow-hidden opacity-0'
+    : 'w-[260px] opacity-100';
+});
+
+function syncMobileState() {
+  isMobile.value = window.innerWidth < 768;
+  if (isMobile.value && !sidebarCollapsed.value) {
+    sidebarCollapsed.value = true;
+  }
+}
+
+function closeSidebarOnMobile() {
+  if (isMobile.value && !sidebarCollapsed.value) {
+    sidebarCollapsed.value = true;
+  }
+}
 
 watch(
   () => projects.value.map((item) => item.id),
@@ -212,6 +239,7 @@ async function handleProjectClick(projectId: string) {
   const firstConversation = projectConversationMap.value[projectId]?.[0];
   if (firstConversation) {
     selectConversation(firstConversation.id);
+    closeSidebarOnMobile();
   }
 }
 
@@ -222,6 +250,7 @@ async function createConversationInProject(projectId: string) {
   }
   await addConversationToProject(created.id, projectId);
   await handleProjectClick(projectId);
+  closeSidebarOnMobile();
 }
 
 async function handleConfirmMoveToProject() {
@@ -299,16 +328,26 @@ async function handleCreateProject() {
   await createProject(projectName.value);
   projectName.value = '';
 }
+
+onMounted(() => {
+  syncMobileState();
+  window.addEventListener('resize', syncMobileState);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncMobileState);
+});
 </script>
 
 <template>
+  <div
+    v-if="isMobile && !sidebarCollapsed"
+    class="fixed inset-0 z-[1090] bg-black/35"
+    @click="toggleSidebar"
+  ></div>
   <aside
     class="flex shrink-0 flex-col bg-[#f9f9f9] transition-all duration-300"
-    :class="
-      sidebarCollapsed
-        ? 'w-0 overflow-hidden opacity-0'
-        : 'w-[260px] opacity-100'
-    "
+    :class="sidebarClass"
   >
     <ActionPopover
       :open="actionMenuOpen"
@@ -377,14 +416,24 @@ async function handleCreateProject() {
     <div class="space-y-1 px-3 py-2">
       <button
         class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 transition hover:bg-black/5"
-        @click="createConversation"
+        @click="
+          () => {
+            createConversation();
+            closeSidebarOnMobile();
+          }
+        "
       >
         <IconifyIcon icon="lucide:edit" class="h-4 w-4" />
         <span class="font-medium">新聊天</span>
       </button>
       <button
         class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-slate-700 transition hover:bg-black/5"
-        @click="openSearch"
+        @click="
+          () => {
+            openSearch();
+            closeSidebarOnMobile();
+          }
+        "
       >
         <IconifyIcon icon="lucide:search" class="h-4 w-4" />
         <span>搜索聊天</span>
@@ -459,7 +508,7 @@ async function handleCreateProject() {
               </span>
             </button>
             <button
-              class="invisible ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 group-hover:visible"
+              class="ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 md:invisible md:group-hover:visible"
               @click.stop="openProjectMenu($event, project.id)"
             >
               <IconifyIcon icon="lucide:more-horizontal" class="h-4 w-4" />
@@ -482,12 +531,17 @@ async function handleCreateProject() {
               >
                 <button
                   class="min-w-0 flex-1 truncate text-left"
-                  @click="selectConversation(item.id)"
+                  @click="
+                    () => {
+                      selectConversation(item.id);
+                      closeSidebarOnMobile();
+                    }
+                  "
                 >
                   {{ item.title }}
                 </button>
                 <button
-                  class="invisible ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 group-hover:visible"
+                  class="ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 md:invisible md:group-hover:visible"
                   @click.stop="openConversationMenu($event, item)"
                 >
                   <IconifyIcon icon="lucide:more-horizontal" class="h-4 w-4" />
@@ -512,12 +566,17 @@ async function handleCreateProject() {
         >
           <button
             class="min-w-0 flex-1 truncate text-left"
-            @click="selectConversation(item.id)"
+            @click="
+              () => {
+                selectConversation(item.id);
+                closeSidebarOnMobile();
+              }
+            "
           >
             {{ item.title }}
           </button>
           <button
-            class="invisible ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 group-hover:visible"
+            class="ml-1 rounded-md p-1 text-slate-500 transition hover:bg-black/10 md:invisible md:group-hover:visible"
             @click.stop="openConversationMenu($event, item)"
           >
             <IconifyIcon icon="lucide:more-horizontal" class="h-4 w-4" />

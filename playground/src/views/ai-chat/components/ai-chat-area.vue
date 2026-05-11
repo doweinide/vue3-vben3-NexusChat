@@ -4,6 +4,7 @@ import { nextTick, ref, watch } from 'vue';
 import { useVbenModal } from '@vben/common-ui';
 import { IconifyIcon } from '@vben/icons';
 
+import { message } from 'ant-design-vue';
 import DOMPurify from 'dompurify';
 import hljs from 'highlight.js';
 import { marked } from 'marked';
@@ -17,7 +18,8 @@ const markedRenderer = new marked.Renderer();
 markedRenderer.code = ({ lang, text }) => {
   const language = lang && hljs.getLanguage(lang) ? lang : 'plaintext';
   const html = hljs.highlight(text, { language }).value;
-  return `<pre><code class="hljs language-${language}">${html}</code></pre>`;
+  const encoded = encodeURIComponent(text);
+  return `<div class="code-block-wrap"><button type="button" class="code-copy-btn" data-code="${encoded}">复制</button><pre><code class="hljs language-${language}">${html}</code></pre></div>`;
 };
 
 marked.use({
@@ -76,6 +78,7 @@ const {
   config,
   handleConfigSave,
   saveConfigRemote,
+  regenerateAssistantMessage,
 } = useChat();
 
 const messageContainerRef = ref<HTMLElement>();
@@ -142,6 +145,59 @@ async function doSend() {
   });
 }
 
+async function copyText(text: string, successText: string) {
+  if (!text.trim()) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.append(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+    message.success(successText);
+  } catch {
+    message.error('复制失败，请手动复制');
+  }
+}
+
+async function handleCopyAssistant(content: string) {
+  await copyText(content, '回复内容已复制');
+}
+
+async function handleRegenerateAssistant(assistantMessageId: string) {
+  isUserScrolling.value = false;
+  await regenerateAssistantMessage(assistantMessageId, () => {
+    scrollToBottom();
+  });
+}
+
+function handleAssistantToolbarAction(key: string) {
+  if (key === 'like' || key === 'dislike') {
+    message.success('反馈已记录');
+    return;
+  }
+  message.info('该功能即将上线');
+}
+
+function handleAssistantContentClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null;
+  const copyButton = target?.closest(
+    '.code-copy-btn',
+  ) as HTMLButtonElement | null;
+  if (!copyButton) {
+    return;
+  }
+  const encodedCode = copyButton.dataset.code ?? '';
+  const code = decodeURIComponent(encodedCode);
+  void copyText(code, '代码已复制');
+}
+
 async function scrollToBottom() {
   await nextTick();
   const element = messageContainerRef.value;
@@ -160,8 +216,8 @@ watch(() => activeMessages.value.length, scrollToBottom);
   <section class="flex h-full min-w-0 flex-1 flex-col bg-white">
     <ConfigModalView @save="handleSave" @save-remote="handleSaveRemote" />
 
-    <header class="flex h-14 items-center justify-between px-4">
-      <div class="flex items-center gap-2">
+    <header class="flex h-14 items-center justify-between px-3 md:px-4">
+      <div class="flex min-w-0 items-center gap-2">
         <button
           v-if="sidebarCollapsed"
           class="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 transition hover:bg-black/5"
@@ -170,9 +226,11 @@ watch(() => activeMessages.value.length, scrollToBottom);
           <IconifyIcon icon="lucide:panel-left" class="h-5 w-5" />
         </button>
         <button
-          class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-lg font-semibold text-slate-800 transition hover:bg-black/5"
+          class="flex min-w-0 items-center gap-2 rounded-lg px-3 py-1.5 text-lg font-semibold text-slate-800 transition hover:bg-black/5"
         >
-          {{ activeTitle === '新聊天' ? 'ChatGPT' : activeTitle }}
+          <span class="max-w-[46vw] truncate md:max-w-[24rem]">
+            {{ activeTitle === '新聊天' ? 'ChatGPT' : activeTitle }}
+          </span>
           <IconifyIcon
             icon="lucide:chevron-down"
             class="h-4 w-4 text-slate-400"
@@ -180,9 +238,9 @@ watch(() => activeMessages.value.length, scrollToBottom);
         </button>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 md:gap-2">
         <button
-          class="flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
+          class="hidden items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 md:flex"
         >
           <IconifyIcon icon="lucide:share" class="h-4 w-4" />
           <span>分享</span>
@@ -198,14 +256,14 @@ watch(() => activeMessages.value.length, scrollToBottom);
 
     <div
       ref="messageContainerRef"
-      class="flex-1 overflow-y-auto px-4 py-6 md:px-12 lg:px-24"
+      class="flex-1 overflow-y-auto px-1 py-4 md:px-12 md:py-6 lg:px-24"
       @scroll="handleScroll"
     >
       <div class="mx-auto max-w-4xl space-y-6">
         <article
           v-for="item in activeMessages"
           :key="item.id"
-          class="flex gap-4"
+          class="flex"
           :class="item.role === 'user' ? 'justify-end' : 'justify-start'"
         >
           <div
@@ -216,7 +274,7 @@ watch(() => activeMessages.value.length, scrollToBottom);
           </div>
 
           <div
-            class="max-w-[85%] text-base leading-7"
+            class="max-w-[92%] text-sm leading-6 md:max-w-[85%] md:text-base md:leading-7"
             :class="
               item.role === 'user'
                 ? 'whitespace-pre-wrap rounded-2xl bg-[#f4f4f4] px-4 py-3 text-slate-900'
@@ -229,15 +287,51 @@ watch(() => activeMessages.value.length, scrollToBottom);
             <template v-else>
               <div
                 :class="{ 'streaming-markdown': item.isStreaming }"
+                @click="handleAssistantContentClick"
                 v-html="getRenderedAssistantHtml(item)"
               ></div>
+              <div class="mt-2 flex items-center gap-1 text-slate-400">
+                <button
+                  class="flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-black/5 hover:text-slate-600"
+                  @click="handleCopyAssistant(item.content)"
+                >
+                  <IconifyIcon icon="lucide:copy" class="h-4.5 w-4.5" />
+                </button>
+                <button
+                  class="flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-black/5 hover:text-slate-600"
+                  @click="handleAssistantToolbarAction('like')"
+                >
+                  <IconifyIcon icon="lucide:thumbs-up" class="h-4.5 w-4.5" />
+                </button>
+                <button
+                  class="flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-black/5 hover:text-slate-600"
+                  @click="handleAssistantToolbarAction('dislike')"
+                >
+                  <IconifyIcon icon="lucide:thumbs-down" class="h-4.5 w-4.5" />
+                </button>
+                <button
+                  class="flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-black/5 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                  :disabled="isLoading || item.isStreaming"
+                  @click="handleRegenerateAssistant(item.id)"
+                >
+                  <IconifyIcon icon="lucide:refresh-cw" class="h-4.5 w-4.5" />
+                </button>
+                <button
+                  class="flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-black/5 hover:text-slate-600"
+                  @click="handleAssistantToolbarAction('more')"
+                >
+                  <IconifyIcon icon="lucide:ellipsis" class="h-4.5 w-4.5" />
+                </button>
+              </div>
             </template>
           </div>
         </article>
       </div>
     </div>
 
-    <footer class="mx-auto w-full max-w-3xl px-4 pb-6 pt-2">
+    <footer
+      class="mx-auto w-full max-w-3xl px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 md:px-4 md:pb-6"
+    >
       <p v-if="errorText" class="mb-2 text-center text-sm text-rose-500">
         {{ errorText }}
       </p>
@@ -252,7 +346,7 @@ watch(() => activeMessages.value.length, scrollToBottom);
 
         <textarea
           v-model="inputValue"
-          class="max-h-[200px] min-h-[24px] w-full resize-none bg-transparent px-2 py-1 text-base outline-none placeholder:text-slate-400"
+          class="max-h-[200px] min-h-[24px] w-full resize-none bg-transparent px-2 py-1 text-sm outline-none placeholder:text-slate-400 md:text-base"
           placeholder="有问题，尽管问"
           rows="1"
           @keydown="handleEnter"
@@ -332,9 +426,36 @@ textarea::-webkit-scrollbar {
   margin: 1em 0;
   overflow-x: auto;
   font-size: 0.875rem;
-  color: #f8fafc;
-  background-color: #0f172a;
+  color: #0f172a;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
   border-radius: 0.5rem;
+}
+
+:deep(.markdown-body .code-block-wrap) {
+  position: relative;
+}
+
+:deep(.markdown-body .code-copy-btn) {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 1;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  color: #475569;
+  background: rgb(255 255 255 / 95%);
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+}
+
+:deep(.markdown-body .code-copy-btn:hover) {
+  color: #0f172a;
+  background: #f8fafc;
+}
+
+:deep(.markdown-body .code-block-wrap pre) {
+  padding-top: 2.1rem;
 }
 
 :deep(.markdown-body code) {

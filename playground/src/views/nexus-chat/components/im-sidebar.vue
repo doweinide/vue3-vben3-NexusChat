@@ -13,6 +13,7 @@ import { useImSocialStore } from '#/store/im-social';
 import { useImUiStore } from '#/store/im-ui';
 
 import ImSessionItem from './im-session-item.vue';
+import ImUserAvatar from './im-user-avatar.vue';
 
 /**
  * 左侧边栏组件：
@@ -440,9 +441,12 @@ onBeforeUnmount(() => {
               :key="friend.id"
               class="animate-fade-in flex items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-3"
             >
-              <img
-                :src="friend.avatar || 'https://i.pravatar.cc/150?img=1'"
-                class="size-10 rounded-full object-cover"
+              <ImUserAvatar
+                :avatar="friend.avatar"
+                :name="friend.remark || friend.name"
+                :alt="friend.name"
+                wrapper-class="size-10 overflow-hidden rounded-full"
+                fallback-class="flex size-full items-center justify-center bg-white/10 text-[11px] font-semibold text-gray-200"
               />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-semibold text-white">
@@ -491,12 +495,12 @@ onBeforeUnmount(() => {
                   class="animate-fade-in rounded-2xl border border-white/5 bg-white/5 p-3"
                 >
                   <div class="flex items-center gap-3">
-                    <img
-                      :src="
-                        request.fromUserAvatar ||
-                        'https://i.pravatar.cc/150?img=1'
-                      "
-                      class="size-9 rounded-full object-cover"
+                    <ImUserAvatar
+                      :avatar="request.fromUserAvatar"
+                      :name="request.fromUserName"
+                      :alt="request.fromUserName"
+                      wrapper-class="size-9 overflow-hidden rounded-full"
+                      fallback-class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
                     />
                     <div class="min-w-0 flex-1">
                       <div class="truncate text-sm font-semibold text-white">
@@ -541,12 +545,12 @@ onBeforeUnmount(() => {
                   class="animate-fade-in rounded-2xl border border-white/5 bg-white/5 p-3 opacity-85"
                 >
                   <div class="flex items-center gap-3">
-                    <img
-                      :src="
-                        request.fromUserAvatar ||
-                        'https://i.pravatar.cc/150?img=1'
-                      "
-                      class="size-9 rounded-full object-cover"
+                    <ImUserAvatar
+                      :avatar="request.fromUserAvatar"
+                      :name="request.fromUserName"
+                      :alt="request.fromUserName"
+                      wrapper-class="size-9 overflow-hidden rounded-full"
+                      fallback-class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
                     />
                     <div class="min-w-0 flex-1">
                       <div class="truncate text-sm font-semibold text-white">
@@ -624,10 +628,12 @@ onBeforeUnmount(() => {
     <div
       class="mt-auto flex items-center gap-3 border-t border-white/5 bg-black/20 p-4"
     >
-      <img
-        :src="imStore.currentUserAvatar"
+      <ImUserAvatar
+        :avatar="imStore.currentUserAvatar"
+        :name="imStore.currentUserName || imStore.currentUserId"
         alt="My Profile"
-        class="size-10 cursor-pointer rounded-full object-cover"
+        wrapper-class="size-10 cursor-pointer overflow-hidden rounded-full"
+        fallback-class="flex size-full items-center justify-center bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-semibold text-white"
         title="点击复制用户ID"
         @click="imStore.copyCurrentUserId()"
       />
@@ -725,9 +731,12 @@ onBeforeUnmount(() => {
               :value="friend.friendId"
               class="size-4 rounded border-white/20 bg-white/5 text-rose-500"
             />
-            <img
-              :src="friend.avatar || 'https://i.pravatar.cc/150?img=1'"
-              class="size-7 rounded-full object-cover"
+            <ImUserAvatar
+              :avatar="friend.avatar"
+              :name="friend.remark || friend.name"
+              :alt="friend.name"
+              wrapper-class="size-7 overflow-hidden rounded-full"
+              fallback-class="flex size-full items-center justify-center bg-white/10 text-[10px] font-semibold text-gray-200"
             />
             <span class="truncate text-xs text-gray-200">
               {{ friend.remark || friend.name }}

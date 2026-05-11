@@ -105,7 +105,7 @@ async function emitSaveRemote() {
 </script>
 
 <template>
-  <Modal title="AI 配置" class="w-[560px]">
+  <Modal title="AI 配置" class="w-[92vw] max-w-[560px]">
     <Form class="mx-4" />
     <div class="mx-4 mb-3 mt-1 flex justify-end">
       <button
